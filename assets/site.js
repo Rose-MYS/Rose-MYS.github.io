@@ -184,7 +184,8 @@
       }
       // 涟漪
       for (var ri = ripples.length - 1; ri >= 0; ri--) {
-        var rp = ripples[ri], age = (t - rp.t) / 1400;
+        // Input can arrive after the timestamp of the frame that first draws it.
+        var rp = ripples[ri], age = Math.max(0, t - rp.t) / 1400;
         if (age > 1) { ripples.splice(ri, 1); continue; }
         rp.R = age * 520;
         ctx.strokeStyle = rgb(c1, (1 - age) * 0.55 * A); ctx.lineWidth = 2 * (1 - age) + 0.5;
