@@ -203,33 +203,49 @@ def _bspline():
 
 
 # ---------- MöbiuString：一圈钉子，几族排列整齐的弦（同一条母线生成的一族弦颜色相同） ----------
+# 动画：所有弦淡淡显示，一段「高亮窗口」随 --phase 沿每一族弦扫过（相邻两族方向相反），
+# 弦围出的内圈跟着变形；右边针号图上每条母线有个圆点同步移动，指出正在高亮的那根弦。
 def _mobius():
     cx, cy, R, n = 230, 176, 128, 96
     pin = [(cx + R * math.cos(2 * math.pi * i / n - math.pi / 2), cy + R * math.sin(2 * math.pi * i / n - math.pi / 2)) for i in range(n)]
-    fams = [  # (起点范围, 斜率, 截距, 颜色)：j = slope * i + c，斜率 +1 的弦切同心圆，斜率 -1 的弦平行
-        (range(0, 30), 1, 34, "#ef8a6f"),
-        (range(40, 70), -1, 14, "#7ea6f6"),
-        (range(60, 92), 1, 30, "#f0d36b"),
-        (range(14, 40), -1, 70, "#5fd1b6"),
+    fams = [  # (起点范围, 斜率, 截距, 颜色, 母线在针号图上的起止点)：j = slope * i + c，斜率 +1 的弦切同心圆，斜率 -1 的弦平行
+        (range(0, 30), 1, 34, "#ef8a6f", (424, 78), (474, 128)),
+        (range(40, 70), -1, 14, "#7ea6f6", (478, 110), (520, 80)),
+        (range(60, 92), 1, 30, "#f0d36b", (496, 150), (540, 194)),
+        (range(14, 40), -1, 70, "#5fd1b6", (520, 130), (556, 94)),
     ]
-    lines = []
-    for rng, sl, c, col in fams:
-        for i in rng:
+    H = .3          # 高亮窗口的半宽（按一族弦的位置 0→1 计）
+    lines, gens = [], []
+    for f, (rng, sl, c, col, g0, g1) in enumerate(fams):
+        idx = list(rng)
+        L = len(idx)
+        fwd = f % 2 == 0
+        # 窗口中心：正向族 m = 1.4p - .2，反向族 m = 1.2 - 1.4p；弦 u 的亮度 = clamp(.2, (H - |u - m|) * 2 / H, 1)
+        a, k = (-.2, 1.4) if fwd else (1.2, -1.4)
+        for t, i in enumerate(idx):
+            u = t / (L - 1)
             j = (sl * i + c) % n
             (x1, y1), (x2, y2) = pin[i], pin[j]
-            lines.append(f'<path d="M{_f(x1)} {_f(y1)}L{_f(x2)} {_f(y2)}" stroke="{col}" stroke-width="1.1" opacity=".75"/>')
+            # (H - (u - m)) 与 (H - (m - u)) 两个线性式取小；m = a + k·p
+            e1c, e1k = (H - u + a) * 2 / H, k * 2 / H
+            e2c, e2k = (H + u - a) * 2 / H, -k * 2 / H
+            op = (f"clamp(.2, min(calc({e1c:.3f} + var(--phase,0) * {e1k:.3f}), "
+                  f"calc({e2c:.3f} + var(--phase,0) * {e2k:.3f})), 1)")
+            lines.append(f'<path d="M{_f(x1)} {_f(y1)}L{_f(x2)} {_f(y2)}" stroke="{col}" stroke-width="1.2" style="opacity:{op}"/>')
+        # 母线 + 指示点（位置 = clamp(0, m, 1) 沿母线插值）
+        gens.append(f'<path d="M{g0[0]} {g0[1]} L{g1[0]} {g1[1]}" stroke="{col}" stroke-width="4" stroke-linecap="round" opacity=".55"/>')
+        dx, dy = g1[0] - g0[0], g1[1] - g0[1]
+        pos = f"clamp(0, calc({a} + var(--phase,0) * {k}), 1)"
+        gens.append(f'<circle cx="{g0[0]}" cy="{g0[1]}" r="6" fill="#fbf8f1" stroke="{col}" stroke-width="3" '
+                    f'style="transform:translate(calc({pos} * {dx}px), calc({pos} * {dy}px))"/>')
     pins = "".join(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="1.9" fill="#e9ecf3"/>' for x, y in pin)
-    # 右边：三角形针号图，上面画几小段母线
     tri = '<path d="M400 70 H560 V230 Z" fill="#10141e" stroke="#2c3446" stroke-width="2"/>'
-    gens = ('<path d="M420 104 L470 154" stroke="#ef8a6f" stroke-width="4" stroke-linecap="round"/>'
-            '<path d="M486 160 L530 204" stroke="#f0d36b" stroke-width="4" stroke-linecap="round"/>'
-            '<path d="M520 110 L556 74" stroke="#5fd1b6" stroke-width="4" stroke-linecap="round"/>')
     strip = ('<path d="M420 286 C450 250 490 250 520 286 S590 322 560 286" fill="none" stroke="var(--accent)" stroke-width="10" opacity=".35"/>'
              '<path d="M420 286 C450 322 490 322 520 286 S590 250 560 286" fill="none" stroke="var(--accent)" stroke-width="3"/>')
     return _svg(f"""{_SHADOW}
 <circle cx="{cx}" cy="{cy}" r="{R + 12}" fill="#0f131c" stroke="#2c3446" stroke-width="2"/>
-<g style="transform-origin:{cx}px {cy}px;transform:rotate(calc(var(--phase,0) * 30deg))">{''.join(lines)}{pins}</g>
-{tri}{gens}
+{''.join(lines)}{pins}
+{tri}{''.join(gens)}
 <g font-family="{MONO}" font-size="9" fill="#8d96aa"><text x="470" y="250">GENERATRICES</text></g>
 {strip}""", "MöbiuString string art")
 
