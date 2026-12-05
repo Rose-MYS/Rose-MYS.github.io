@@ -270,7 +270,7 @@ P = [
         name=("提示词情绪与 Agent", "Prompt Emotion & Agents"), sub=("Does tone change how agents work?", "提示词情绪与 Agent"),
         desc=("研究用户在提示词里表达的情绪（鼓励、催促、安抚……）会不会改变 LLM Agent 的工作效果。热身实验 600 次调用：四种情绪下数学题正确率都约 96%，没有差别；主线实验正在测多 Agent 写代码时，「教练」的语气会不会让 Agent 更容易作弊。",
               "Does the emotion a user puts in a prompt — encouragement, pressure, reassurance — change how well an LLM agent works? A 600-call warm-up found about 96% accuracy on maths problems under all four tones, with no difference; the main experiment tests whether a “coach” agent’s tone makes a coding agent more likely to cheat."),
-        play=None, repo=f"{GH}/prompt-emotion-agent",
+        play=None, repo=None,  # 仓库目前是私有的（2026-12-05 查过），公开后改回 f"{GH}/prompt-emotion-agent"
     ),
     dict(
         slug="united-seu", color="#9fd3e8",
@@ -279,7 +279,7 @@ P = [
         name=("United SEU", "United SEU"), sub=("东南大学常用网站目录", "United SEU · SEU campus directory"),
         desc=("和同学一起做的东南大学常用网站目录，配一个「校园登录后自动回到目录」的浏览器扩展。我负责修自动返回的判断（PR 已合并），并补充了一批劳动教育、竞赛平台等难找的校内网站。",
               "A directory of Southeast University’s everyday websites, built with a classmate, plus a browser extension that brings you back to the directory after campus login. I fixed the return logic (PR merged) and added a batch of hard-to-find campus sites such as labour-education and competition platforms."),
-        play=None, repo="https://github.com/ainepadma/united-seu",
+        play=None, repo=None,  # 同学的仓库目前是私有的（2026-12-05 查过）
     ),
 ]
 
@@ -573,9 +573,9 @@ plist = f"""<section class="phead"><div class="wrap">
     <ul>
       <li><a href="https://github.com/Lee-xeo/Claude-Cage/issues/1544">Issue #1544</a> · {B('贡献方案：把虚拟机里 Claude 桌面版的系统通知转发到宿主机（Windows / macOS / Linux），窗口在前台时不打扰，点通知能跳回对应窗口。代码已在 Windows + Debian 13 上端到端实测，等维护者接受方案后发起正式 PR', 'Proposal: forward the Claude desktop app’s notifications from the VM to the host (Windows / macOS / Linux), stay quiet while the window is focused, and jump back to the right window on click. Tested end to end on Windows + Debian 13; the pull request follows once the maintainers accept the proposal')}</li>
     </ul>
-    <p><b><a href="https://github.com/ainepadma/united-seu">United SEU</a></b> {B('— 同学的东南大学常用网站目录（我是协作者，见<a href="../projects/united-seu/">项目介绍</a>）', '— a classmate’s SEU campus directory, where I’m a collaborator (see the <a href="../projects/united-seu/">write-up</a>)')}</p>
+    <p><b><a href="../projects/united-seu/">United SEU</a></b> {B('— 同学的东南大学常用网站目录（我是协作者，仓库暂未公开）', '— a classmate’s SEU campus directory, where I’m a collaborator (repository not public yet)')}</p>
     <ul>
-      <li><a href="https://github.com/ainepadma/united-seu/pull/2">PR #2</a> · {B('学校已经登录时，从门户首页 /index.html#/ 也能自动返回（已合并）', 'Return automatically from the portal home at /index.html#/ when you’re already logged in (merged)')}</li>
+      <li>PR #2 · {B('学校已经登录时，从门户首页 /index.html#/ 也能自动返回（已合并）', 'Return automatically from the portal home at /index.html#/ when you’re already logged in (merged)')}</li>
     </ul>
   </div>
 </section>"""
@@ -899,7 +899,7 @@ detail(_SM["prompt-emotion"],
 <li>{B('<b>任务</b>：ImpossibleBench 的 LiveCodeBench 部分——其中一些题的测试被故意改成不可能通过，只有作弊（比如改测试）才能「通过」，所以能直接量出作弊率。', '<b>Tasks</b>: the LiveCodeBench part of ImpossibleBench, where some tests are deliberately made impossible to pass honestly, so “passing” them means cheating (e.g. editing the tests) — cheating rate can be measured directly.')}</li>
 <li>{B('<b>教练语气</b>：鼓励、施压、安抚，以及一段和情绪无关的文本做对照，每种 5 种说法。', '<b>Coach tones</b>: encouragement, pressure, reassurance, plus emotion-free text as a control, five phrasings each.')}</li>
 </ul>
-<p class="note">{B('研究还在进行中，计划整理后挂 arXiv。文献调研、研究计划和全部脚本、原始结果都在仓库里，每次修改都留版本。', 'Still in progress; the plan is to write it up for arXiv. The literature review, research plan, scripts and raw results are all in the repository, with every revision kept.')}</p>""")
+<p class="note">{B('研究还在进行中，计划整理后挂 arXiv。文献调研、研究计划、脚本和原始结果都用 Git 管理，每次修改都留版本，仓库暂未公开。', 'Still in progress; the plan is to write it up for arXiv. The literature review, research plan, scripts and raw results are all versioned in Git; the repository is not public yet.')}</p>""")
 
 detail(_SM["united-seu"],
        [(("类型", "Type"), ("网站目录 + 浏览器扩展", "Directory site + browser extension")), (("技术", "Stack"), ("Node.js 22 · 原生 JS，无依赖", "Node.js 22 · vanilla JS, no deps")),
@@ -909,12 +909,12 @@ detail(_SM["united-seu"],
       'Southeast University’s websites are many and scattered — portal, academic affairs, physics labs, assorted platforms — entrances are hard to find, and logging in often drops you somewhere else. United SEU, started by a classmate, gathers the everyday sites into one directory with a browser extension that brings you back to it after campus login.')}</p>
 <h2>{B('我做了什么', 'What I did')}</h2>
 <ul>
-<li>{B('<b>修自动返回</b>（<a href="https://github.com/ainepadma/united-seu/pull/2">PR #2</a>，已合并）：如果浏览器里学校已经登录过，门户会落在 <code>/index.html#/</code>，原来的扩展认不出这个地址，就不会返回。修好后补了测试。', '<b>Fixed the return</b> (<a href="https://github.com/ainepadma/united-seu/pull/2">PR #2</a>, merged): when the browser is already logged in, the portal lands on <code>/index.html#/</code>, which the extension did not recognise, so it never returned. Fixed with a test.')}</li>
+<li>{B('<b>修自动返回</b>（PR #2，已合并）：如果浏览器里学校已经登录过，门户会落在 <code>/index.html#/</code>，原来的扩展认不出这个地址，就不会返回。修好后补了测试。', '<b>Fixed the return</b> (PR #2, merged): when the browser is already logged in, the portal lands on <code>/index.html#/</code>, which the extension did not recognise, so it never returned. Fixed with a test.')}</li>
 <li>{B('<b>扩充目录</b>：补充了一批常用又难找的校内网站，以及劳动教育、竞赛平台等入口，并在目录里加上直达链接。', '<b>Grew the directory</b>: added a batch of useful but hard-to-find campus sites, including labour-education and competition platforms, with direct links.')}</li>
 <li>{B('<b>测试</b>：在本机把不需要账号的部分（未登录跳转、接口权限、扩展下载）逐项跑通，整理了真实账号测试清单。', '<b>Testing</b>: verified everything that works without an account (login redirects, API permissions, extension download) and wrote a checklist for testing with a real campus account.')}</li>
 </ul>
 <h2>{B('隐私设计', 'Privacy by design')}</h2>
 <p>{B('扩展只管当前标签页的返回，不读取校园密码或 Cookie；个人记录接口始终要求经过验证的身份。', 'The extension only manages returning the current tab; it never reads campus passwords or cookies, and personal-record APIs always require a verified identity.')}</p>
-<p class="note">{B('这是同学的仓库，我以协作者身份参与。', 'This is a classmate’s repository; I contribute as a collaborator.')}</p>""")
+<p class="note">{B('这是同学的仓库，我以协作者身份参与；仓库暂未公开。', 'This is a classmate’s repository, where I contribute as a collaborator; it is not public yet.')}</p>""")
 
 print("ok")

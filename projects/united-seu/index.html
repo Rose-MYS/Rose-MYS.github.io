@@ -29,7 +29,7 @@
     <p class="meta"><span><span class="zh">校园工具 · 浏览器扩展</span><span class="en">Campus tool · Browser extension</span></span><span class="sep"></span><span class="st"><span class="zh">合作项目 · 进行中</span><span class="en">Team · Ongoing</span></span><span class="sep"></span><span class="st since"><span class="zh">始于</span><span class="en">Since</span> 2026-12-03</span></p>
     <h1><span class="zh">United <em>SEU</em></span><span class="en">United <em>SEU</em></span></h1>
     <p class="sub"><span class="zh">和同学一起做的东南大学常用网站目录，配一个「校园登录后自动回到目录」的浏览器扩展。我负责修自动返回的判断（PR 已合并），并补充了一批劳动教育、竞赛平台等难找的校内网站。</span><span class="en">A directory of Southeast University’s everyday websites, built with a classmate, plus a browser extension that brings you back to the directory after campus login. I fixed the return logic (PR merged) and added a batch of hard-to-find campus sites such as labour-education and competition platforms.</span></p>
-    <div class="actions"><a class="btn" href="https://github.com/ainepadma/united-seu">GitHub <i>↗</i></a></div>
+    <div class="actions"></div>
   </div>
   <div class="dh-art"><svg class="art" viewBox="0 0 600 360" role="img" aria-label="United SEU" xmlns="http://www.w3.org/2000/svg"><ellipse cx="300" cy="318" rx="230" ry="26" fill="#000" opacity=".28"/>
 <rect x="70" y="52" width="360" height="260" rx="14" fill="#151a26" stroke="#2c3446" stroke-width="2"/>
@@ -54,13 +54,13 @@
 <p><span class="zh">东南大学的网站又多又散：门户、教务、物理实验、各种平台，入口经常找不到，登录完还会被扔到别的页面。United SEU 是同学发起的项目，把常用网站整理成一个目录，再配一个浏览器扩展：用校园账号登录后，自动把你带回目录。</span><span class="en">Southeast University’s websites are many and scattered — portal, academic affairs, physics labs, assorted platforms — entrances are hard to find, and logging in often drops you somewhere else. United SEU, started by a classmate, gathers the everyday sites into one directory with a browser extension that brings you back to it after campus login.</span></p>
 <h2><span class="zh">我做了什么</span><span class="en">What I did</span></h2>
 <ul>
-<li><span class="zh"><b>修自动返回</b>（<a href="https://github.com/ainepadma/united-seu/pull/2">PR #2</a>，已合并）：如果浏览器里学校已经登录过，门户会落在 <code>/index.html#/</code>，原来的扩展认不出这个地址，就不会返回。修好后补了测试。</span><span class="en"><b>Fixed the return</b> (<a href="https://github.com/ainepadma/united-seu/pull/2">PR #2</a>, merged): when the browser is already logged in, the portal lands on <code>/index.html#/</code>, which the extension did not recognise, so it never returned. Fixed with a test.</span></li>
+<li><span class="zh"><b>修自动返回</b>（PR #2，已合并）：如果浏览器里学校已经登录过，门户会落在 <code>/index.html#/</code>，原来的扩展认不出这个地址，就不会返回。修好后补了测试。</span><span class="en"><b>Fixed the return</b> (PR #2, merged): when the browser is already logged in, the portal lands on <code>/index.html#/</code>, which the extension did not recognise, so it never returned. Fixed with a test.</span></li>
 <li><span class="zh"><b>扩充目录</b>：补充了一批常用又难找的校内网站，以及劳动教育、竞赛平台等入口，并在目录里加上直达链接。</span><span class="en"><b>Grew the directory</b>: added a batch of useful but hard-to-find campus sites, including labour-education and competition platforms, with direct links.</span></li>
 <li><span class="zh"><b>测试</b>：在本机把不需要账号的部分（未登录跳转、接口权限、扩展下载）逐项跑通，整理了真实账号测试清单。</span><span class="en"><b>Testing</b>: verified everything that works without an account (login redirects, API permissions, extension download) and wrote a checklist for testing with a real campus account.</span></li>
 </ul>
 <h2><span class="zh">隐私设计</span><span class="en">Privacy by design</span></h2>
 <p><span class="zh">扩展只管当前标签页的返回，不读取校园密码或 Cookie；个人记录接口始终要求经过验证的身份。</span><span class="en">The extension only manages returning the current tab; it never reads campus passwords or cookies, and personal-record APIs always require a verified identity.</span></p>
-<p class="note"><span class="zh">这是同学的仓库，我以协作者身份参与。</span><span class="en">This is a classmate’s repository; I contribute as a collaborator.</span></p></div></div>
+<p class="note"><span class="zh">这是同学的仓库，我以协作者身份参与；仓库暂未公开。</span><span class="en">This is a classmate’s repository, where I contribute as a collaborator; it is not public yet.</span></p></div></div>
 </section>
 </main>
 <footer class="foot">
