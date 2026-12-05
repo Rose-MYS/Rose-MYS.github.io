@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interlacing knots for closed B-splines · Rose</title>
+<meta name="title-zh" content="闭合 B 样条的交错节点 · Rose">
+<meta name="title-en" content="Interlacing knots for closed B-splines · Rose">
+<meta name="description" content="复现一篇 B 样条插值新论文（作者没公开代码、没给数据）：从论文 PDF 的矢量图里读出数据点，48 组结果和论文最大差 0.011%，还找到论文里两处问题。网页里可以拖点、拖节点，看 BFGS 边优化边移动节点。">
+<meta name="theme-color" content="#10131c">
+<link rel="icon" href="../../assets/favicon.svg?v=202611271640" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css?v=202611271640">
+<script src="../../assets/site.js?v=2026120201"></script>
+<script data-goatcounter="https://rose-mys.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="">
+<header class="mast">
+  <div class="wrap">
+    <a class="brand" href="../../"><svg class="brand-mark" width="30" height="30" viewBox="10 8 44 50" aria-hidden="true"><path d="M32 33 c3 0 4 -3 2 -5 c-3 -3 -8 0 -8 4 c0 6 7 9 12 6 c6 -4 5 -13 -1 -16 c-8 -4 -17 2 -17 10 c0 10 9 16 18 14" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/><path d="M32 46 V56" stroke="#7fbf8a" stroke-width="3.6" stroke-linecap="round"/><path d="M32 52 q-6 -1 -8 -6 q6 0 8 6z" fill="#7fbf8a"/></svg>Rose</a>
+    <nav class="nav"><a href="../../"><span class="zh">首页</span><span class="en">Home</span></a><a href="../../about/"><span class="zh">关于</span><span class="en">About</span></a><a href="../../projects/" aria-current="page"><span class="zh">项目</span><span class="en">Projects</span></a><a href="../../writing/"><span class="zh">文章</span><span class="en">Writing</span></a></nav>
+    <div class="mast-tools"><button class="theme-btn" type="button" aria-label="Switch light or dark theme" title="Switch theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button><button class="lang-btn" type="button" aria-label="Switch language" title="Switch language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9M12 3c-2.6 2.6-3.8 5.6-3.8 9s1.2 6.4 3.8 9"/></svg><span class="lang-code">EN</span></button></div>
+  </div>
+</header>
+<main>
+<section class="phead detail-head" style="--accent:#c9b2ff"><div class="wrap dh-grid">
+  <div>
+    <a class="back" href="../../projects/" data-back><i>←</i> <span class="zh">返回</span><span class="en">Back</span></a>
+    <p class="crumb"><a href="../../"><span class="zh">首页</span><span class="en">Home</span></a> <span>/</span> <a href="../../projects/"><span class="zh">项目</span><span class="en">Projects</span></a> <span>/</span> <span class="zh">闭合 B 样条的交错节点</span><span class="en">Interlacing knots for closed B-splines</span></p>
+    <p class="meta"><span><span class="zh">论文复现 · 计算几何</span><span class="en">Paper · Geometry</span></span><span class="sep"></span><span class="st"><span class="zh">可玩</span><span class="en">Playable</span></span><span class="sep"></span><span class="st since"><span class="zh">始于</span><span class="en">Since</span> 2026-12-03</span></p>
+    <h1><span class="zh">B 样条<em>交错节点</em></span><span class="en">Interlacing <em>knots</em></span></h1>
+    <p class="sub"><span class="zh">复现一篇 B 样条插值新论文（作者没公开代码、没给数据）：从论文 PDF 的矢量图里读出数据点，48 组结果和论文最大差 0.011%，还找到论文里两处问题。网页里可以拖点、拖节点，看 BFGS 边优化边移动节点。</span><span class="en">A reproduction of a new B-spline interpolation paper with no public code or data: points were read straight from the PDF’s vector figures, all 48 results match the paper within 0.011%, and two errors in the paper turned up. Drag points and knots, and watch BFGS move the knots as it optimises.</span></p>
+    <div class="actions"><a class="btn solid" href="https://rose-mys.github.io/periodic-bspline-interlacing-web/"><span class="zh">在线试玩</span><span class="en">Play</span> <i>↗</i></a><a class="btn" href="https://github.com/Rose-MYS/periodic-bspline-interlacing-web">GitHub <i>↗</i></a></div>
+  </div>
+  <div class="dh-art"><svg class="art" viewBox="0 0 600 360" role="img" aria-label="Periodic B-spline interlacing knots" xmlns="http://www.w3.org/2000/svg"><ellipse cx="300" cy="318" rx="230" ry="26" fill="#000" opacity=".28"/>
+<path d="M464.9 158 L446.8 215.8 L364.9 245.1 L286.6 215.3 L176.8 245.2 L137.3 187.3 L178.9 136.2 L218.7 100.4 L273.5 45 L370.1 63.8 L381.6 125.8Z" fill="none" stroke="#8d96aa" stroke-width="1.2" stroke-dasharray="4 5" opacity=".7"/>
+<path d="M464.9 158 C475.7 173 463.4 201.3 446.8 215.8 C430.1 230.4 391.6 245.2 364.9 245.1 C338.2 245 317.9 215.3 286.6 215.3 C255.2 215.3 201.7 249.9 176.8 245.2 C151.9 240.5 137 205.5 137.3 187.3 C137.7 169.1 165.3 150.7 178.9 136.2 C192.5 121.7 202.9 115.6 218.7 100.4 C234.4 85.2 248.3 51.1 273.5 45 C298.8 38.9 352.1 50.3 370.1 63.8 C388.2 77.3 365.8 110.1 381.6 125.8 C397.4 141.5 454 143 464.9 158Z" fill="var(--accent)" fill-opacity=".08" stroke="var(--accent)" stroke-width="7" opacity=".25"/>
+<path d="M464.9 158 C475.7 173 463.4 201.3 446.8 215.8 C430.1 230.4 391.6 245.2 364.9 245.1 C338.2 245 317.9 215.3 286.6 215.3 C255.2 215.3 201.7 249.9 176.8 245.2 C151.9 240.5 137 205.5 137.3 187.3 C137.7 169.1 165.3 150.7 178.9 136.2 C192.5 121.7 202.9 115.6 218.7 100.4 C234.4 85.2 248.3 51.1 273.5 45 C298.8 38.9 352.1 50.3 370.1 63.8 C388.2 77.3 365.8 110.1 381.6 125.8 C397.4 141.5 454 143 464.9 158Z" fill="none" stroke="var(--accent)" stroke-width="3" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset:calc(.35 - var(--phase,0) * .35)"/>
+<circle cx="464.9" cy="158" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="446.8" cy="215.8" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="364.9" cy="245.1" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="286.6" cy="215.3" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="176.8" cy="245.2" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="137.3" cy="187.3" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="178.9" cy="136.2" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="218.7" cy="100.4" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="273.5" cy="45" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="370.1" cy="63.8" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/><circle cx="381.6" cy="125.8" r="5.5" fill="#fbf8f1" stroke="#1c2230" stroke-width="2"/>
+<path d="M110 302H490" stroke="#8d96aa" stroke-width="1.6"/>
+<circle cx="110" cy="302" r="3.6" fill="#fbf8f1"/><path d="M127.3 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * 8px))"/><circle cx="144.5" cy="302" r="3.6" fill="#fbf8f1"/><path d="M172.1 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * 4.3px))"/><circle cx="179.1" cy="302" r="3.6" fill="#fbf8f1"/><path d="M193.7 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -3.3px))"/><circle cx="213.6" cy="302" r="3.6" fill="#fbf8f1"/><path d="M221.3 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -7.9px))"/><circle cx="248.2" cy="302" r="3.6" fill="#fbf8f1"/><path d="M270.6 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -5.2px))"/><circle cx="282.7" cy="302" r="3.6" fill="#fbf8f1"/><path d="M308.3 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * 2.3px))"/><circle cx="317.3" cy="302" r="3.6" fill="#fbf8f1"/><path d="M327.3 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * 7.7px))"/><circle cx="351.8" cy="302" r="3.6" fill="#fbf8f1"/><path d="M362.7 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * 6px))"/><circle cx="386.4" cy="302" r="3.6" fill="#fbf8f1"/><path d="M412.5 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -1.2px))"/><circle cx="420.9" cy="302" r="3.6" fill="#fbf8f1"/><path d="M442.3 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -7.3px))"/><circle cx="455.5" cy="302" r="3.6" fill="#fbf8f1"/><path d="M462.8 295l6 7l-6 7l-6 -7z" fill="var(--accent)" style="transform:translateX(calc((var(--phase,0) - .5) * -6.7px))"/>
+<g font-family="Cascadia Mono, Consolas, monospace" font-size="10" fill="#8d96aa"><text x="502" y="306">u</text></g></svg></div>
+</div></section>
+<section class="wrap" style="--accent:#c9b2ff">
+  <dl class="facts"><div><dt><span class="zh">论文</span><span class="en">Paper</span></dt><dd>arXiv:2611.30717 · Tang &amp; Zhao</dd></div><div><dt><span class="zh">技术</span><span class="en">Stack</span></dt><dd><span class="zh">纯 HTML + JS，无依赖</span><span class="en">Plain HTML + JS, no deps</span></dd></div><div><dt><span class="zh">对照</span><span class="en">Match</span></dt><dd><span class="zh">48 组，能量最大差 0.011%</span><span class="en">48 cases, energy within 0.011%</span></dd></div><div><dt><span class="zh">许可</span><span class="en">License</span></dt><dd>MIT</dd></div></dl>
+  <div class="demo">
+  <div class="demo-bar"><span><i class="dot"></i><span class="zh">在下面拖一拖点和节点</span><span class="en">Drag points and knots right here</span></span><a href="https://rose-mys.github.io/periodic-bspline-interlacing-web/" target="_blank" rel="noopener"><span class="zh">新窗口打开 ↗</span><span class="en">Open in new tab ↗</span></a></div>
+  <iframe src="https://rose-mys.github.io/periodic-bspline-interlacing-web/" title="Interlacing knots for closed B-splines" loading="lazy" allow="autoplay; midi; fullscreen" allowfullscreen></iframe>
+</div>
+  <div class="dlayout"><nav class="toc" aria-label="On this page"><div class="toc-in"><p class="toc-h"><span class="zh">本页目录</span><span class="en">On this page</span></p><ol></ol></div></nav>
+  <div class="prose"><h2><span class="zh">论文在做什么</span><span class="en">What the paper does</span></h2>
+<p><span class="zh">给一圈点，要画一条光滑的闭合曲线把它们都穿起来。曲线由一段段拼成，接缝叫「节点」。论文证明：偶数次（2、4、6…）时，只要节点和数据点的参数一个隔一个地交错，方程组就一定有唯一解；再把每个节点在自己区间里的位置当旋钮，用 BFGS 优化让曲线更顺。</span><span class="en">Given a ring of points, draw a smooth closed curve through all of them. The curve is stitched from pieces whose seams are called knots. The paper proves that for even degree (2, 4, 6…), if knots and data parameters alternate, the system always has a unique solution — then treats each knot’s position in its interval as a dial and tunes them with BFGS for a fairer curve.</span></p>
+<h2><span class="zh">和论文对得上吗</span><span class="en">Does it match the paper?</span></h2>
+<p><span class="zh">作者没公开代码，也没给数据坐标。好在论文的图是矢量图，于是直接从 PDF 里把数据点和节点位置读了出来。</span><span class="en">The authors published neither code nor coordinates — but the figures are vector graphics, so the data points and knot positions were read straight out of the PDF.</span></p>
+<figure class="fig"><img src="img/diff-vs-paper.png" alt="Relative difference of 48 results against the paper" loading="lazy" style="width:100%;height:auto;background:#fff">
+<figcaption><span class="zh">48 组结果和论文表 3–5 的相对差：能量 F 最大 0.011%，条件数最大 0.032%，节点位置最大差 2.7×10⁻⁵（图的读数精度）。</span><span class="en">Relative difference of our 48 results against Tables 3–5: energy F within 0.011%, condition number within 0.032%, knot positions within 2.7×10⁻⁵ (the precision of reading the figures).</span></figcaption></figure>
+<h2><span class="zh">复现中发现的两处问题</span><span class="en">Two problems found in the paper</span></h2>
+<ul>
+<li><span class="zh"><b>表 5 平移法那一列少算了一截</b>：最后一段参数区间跨过 u = 1，论文只算到 u = 1。按定义完整算，兔子形状的指标高 14–20%；按论文的方式截断，则对到小数点后第 4 位。</span><span class="en"><b>Table 5’s shift-method column stops short</b>: the last parameter interval crosses u = 1, but the paper only integrates up to u = 1. Computed in full, the bunny’s metric is 14–20% higher; truncated the paper’s way, it matches to four decimal places.</span></li>
+<li><span class="zh"><b>正文对图 9 的描述和图不符</b>：正文说长颈鹿的 λ「几乎铺满 [0, 1]」，但图里它反而最集中。</span><span class="en"><b>The text contradicts Figure 9</b>: it says the giraffe’s λ “almost fills [0, 1]”, yet in the figure it is the most concentrated.</span></li>
+</ul>
+<h2><span class="zh">网页上能玩什么</span><span class="en">What you can do in the page</span></h2>
+<ul>
+<li><span class="zh"><b>沙盒</b>：拖数据点、双击加删点，拖参数轴上的 ◇ 改节点，点「BFGS 优化」看节点边优化边移动；「自由节点」模式能打破交错条件，看曲线怎么变坏。</span><span class="en"><b>Sandbox</b>: drag or double-click points, drag the ◇ knots on the parameter axis, press “BFGS” to watch knots move as they optimise; “free knots” breaks the interlacing rule so you can watch the curve go wrong.</span></li>
+<li><span class="zh"><b>论文复现</b>：四个形状、和论文并排的数字表，还能在浏览器里重跑一组优化。</span><span class="en"><b>Reproduction</b>: four shapes, number tables side by side with the paper, and a rerun of one optimisation in your browser.</span></li>
+<li><span class="zh"><b>两个反例</b>：附录 B、C 的反例逐个复现，可以拖参数看条件数怎么变。</span><span class="en"><b>Two counterexamples</b>: Appendices B and C reproduced, with a slider to watch the condition number change.</span></li>
+</ul>
+<p class="note"><span class="zh">探索清单第 7 项「论文复现」：只看论文正文自己写代码，最后逐个数字和论文对照，对不上的地方写清原因。</span><span class="en">Part of my “paper to code” exploration: write the code from the paper text alone, then check every number against the paper and explain whatever does not match.</span></p></div></div>
+</section>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <span>© 2026 Rose</span>
+    <span><span class="zh">纯手写 HTML / CSS / JS · 托管于 GitHub Pages</span><span class="en">Hand-written HTML / CSS / JS · Hosted on GitHub Pages</span> · <a href="https://github.com/Rose-MYS">GitHub ↗</a></span>
+  </div>
+</footer>
+</body>
+</html>
