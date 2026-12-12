@@ -1,8 +1,9 @@
-// 语言切换：默认英文，可切换中文；选择记在浏览器里
+/* Generated from assets/js/ by gen.py. */
 (function () {
+  /* js/theme.js */
   var BASE = ((document.currentScript && document.currentScript.src) || '').replace(/site\.js.*$/, '');
   function getLang() {
-    try { return localStorage.getItem('lang') || 'en'; } catch (e) { return 'en'; }
+    try { return localStorage.getItem('lang') === 'zh' ? 'zh' : 'en'; } catch (e) { return 'en'; }
   }
   function setLang(lang) {
     document.documentElement.setAttribute('data-lang', lang);
@@ -12,21 +13,81 @@
     if (code) code.textContent = lang === 'en' ? 'EN' : 'ZH';
     var t = document.querySelector('meta[name="title-' + lang + '"]');
     if (t) document.title = t.content;
+    document.querySelectorAll('[data-label-zh]').forEach(function (el) {
+      if (!el.dataset.labelEn) el.dataset.labelEn = el.getAttribute('aria-label');
+      el.setAttribute('aria-label', el.getAttribute('data-label-' + lang));
+    });
+    document.dispatchEvent(new Event('sitechange'));
   }
   setLang(getLang());
 
   // 主题：默认深色，可切换浅色；选择记在浏览器里
   function getTheme() {
-    try { return localStorage.getItem('theme') || 'dark'; } catch (e) { return 'dark'; }
+    try { return localStorage.getItem('theme') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
   }
   function setTheme(th) {
     document.documentElement.setAttribute('data-theme', th);
     try { localStorage.setItem('theme', th); } catch (e) {}
     var m = document.querySelector('meta[name="theme-color"]');
     if (m) m.setAttribute('content', th === 'dark' ? '#10131c' : '#faf9f5');
+    document.dispatchEvent(new Event('sitechange'));
   }
   setTheme(getTheme());
 
+  function initPreferences() {
+    setLang(getLang());
+    var btn = document.querySelector('.lang-btn');
+    if (btn) btn.addEventListener('click', function () {
+      setLang(document.documentElement.getAttribute('data-lang') === 'en' ? 'zh' : 'en');
+    });
+    setTheme(getTheme());
+    var tb = document.querySelector('.theme-btn');
+    if (tb) tb.addEventListener('click', function () {
+      setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+  }
+
+  /* js/animation.js */
+  // A component owns at most one frame. Reduced motion redraws only on invalidation.
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function animateWhenVisible(element, draw) {
+    let visible = !element || !('IntersectionObserver' in window);
+    let pending = null;
+
+    function tick(time) {
+      pending = null;
+      if (!visible || document.hidden) return;
+      draw(time, motion.matches);
+      if (!motion.matches) requestDraw();
+    }
+
+    function requestDraw() {
+      if (!visible || document.hidden) {
+        if (pending !== null) cancelAnimationFrame(pending);
+        pending = null;
+      } else if (pending === null) {
+        pending = requestAnimationFrame(tick);
+      }
+    }
+
+    if (!visible) {
+      new IntersectionObserver(entries => {
+        visible = entries[entries.length - 1].isIntersecting;
+        element.classList.toggle('is-offscreen', !visible);
+        requestDraw();
+      }).observe(element);
+    }
+    document.addEventListener('visibilitychange', requestDraw);
+    document.addEventListener('sitechange', requestDraw);
+    window.addEventListener('resize', requestDraw);
+    if (motion.addEventListener) motion.addEventListener('change', requestDraw);
+    else motion.addListener(requestDraw);
+    requestDraw();
+    return requestDraw;
+  }
+
+  /* js/illustrations.js */
   // 形声插画：播放头与线条的真实交点（圆点跟着曲线走），扫过和弦竖线时竖线亮起
   var ssCache = new WeakMap();
   function updateShapeSound(root, phase) {
@@ -65,18 +126,59 @@
     });
   }
 
+  // 插画里的数字跟着 --phase 变化（如用量面板 42.1M → 92.0M）
+  function updateCounts(root, p) {
+    if (!root) return;
+    var cs = root.querySelectorAll('.count');
+    for (var i = 0; i < cs.length; i++) {
+      var c = cs[i], a = parseFloat(c.getAttribute('data-from')), b = parseFloat(c.getAttribute('data-to'));
+      var dec = c.hasAttribute('data-dec') ? +c.getAttribute('data-dec') : 1;
+      var v = (a + (b - a) * p).toFixed(dec) + (c.getAttribute('data-unit') || '');
+      if (c.textContent !== v) c.textContent = v;
+    }
+  }
+
+  // 项目页大图、项目目录卡片：插画零件跟着页面滚动位置动
+  function initScrollArt() {
+    var els = document.querySelectorAll('.dh-art, .pcard-art');
+    if (!els.length) return;
+    var ticking = false;
+    function update() {
+      ticking = false;
+      var vh = window.innerHeight;
+      // Read geometry before applying SVG updates. Ignore cards outside the viewport.
+      const visible = Array.from(els, el => [el, el.getBoundingClientRect()]);
+      visible.forEach(function ([el, r]) {
+        if (r.bottom <= 0 || r.top >= vh) return;
+        var p = (vh - r.top) / (vh + r.height);
+        if (el.classList.contains('dh-art')) p = Math.min(1, window.scrollY / Math.max(1, r.height + 160)); // 顶部大图：从页面顶端开始算
+        p = motion.matches ? 0.5 : Math.min(1, Math.max(0, p));
+        if (el.style.getPropertyValue('--phase') === p.toFixed(4)) return;
+        el.style.setProperty('--phase', p.toFixed(4));
+        updateShapeSound(el.querySelector('.art'), p);
+        updateCounts(el, p);
+      });
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener('resize', update);
+    document.addEventListener('sitechange', update);
+    if (motion.addEventListener) motion.addEventListener('change', update);
+    update();
+  }
+
+  /* js/starfield.js */
   // 全站星空背景（炫酷版）：
   //  · 密集的星点 + 少量带四角星芒的亮星 + 一条斜穿屏幕的银河星带
   //  · 鼠标附近星星变亮变大、暗星显现，并自动用细线连成"临时星座"，跟随光晕
   //  · 两团星云和银河的颜色在陶土橙 / 紫罗兰 / 青绿 / 金色之间定时渐变
   //  · 不时划过彩色流星；在空白处点击会荡开一圈光波
   function initStarfield() {
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var cv = document.createElement('canvas');
     cv.className = 'bg-sky'; cv.setAttribute('aria-hidden', 'true');
+    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, stars = [], bright = [];
+    if (!ctx) return;
     document.body.insertBefore(cv, document.body.firstChild);
     document.documentElement.classList.add('sky-on');
-    var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, stars = [], bright = [];
     var mouse = { x: -9999, y: -9999, sx: -9999, sy: -9999 };
     var palette = [[217, 119, 87], [155, 135, 245], [94, 196, 196], [232, 182, 90]];
     var CYCLE = 24000, BAND = -0.38, meteors = [], nextMeteor = 0, ripples = [];
@@ -133,7 +235,7 @@
     }
     window.addEventListener('touchstart', function (e) {
       tpos(e, true);
-      if (!window.PointerEvent && !reduce && e.touches[0] && !(e.target.closest && e.target.closest('a, button, input, textarea, select, iframe, canvas, .fstage, .ftabs, .pcard, .dest, .demo')))
+      if (!window.PointerEvent && !motion.matches && e.touches[0] && !(e.target.closest && e.target.closest('a, button, input, textarea, select, iframe, canvas, .fstage, .ftabs, .pcard, .dest, .demo')))
         ripples.push({ x: e.touches[0].clientX, y: e.touches[0].clientY, t: performance.now() });
     }, { passive: true });
     window.addEventListener('touchmove', function (e) { tpos(e, false); }, { passive: true });
@@ -143,14 +245,14 @@
     document.addEventListener('pointerleave', function () { mouse.x = mouse.y = -9999; });
     window.addEventListener('resize', build);
     window.addEventListener('pointerdown', function (e) {
-      if (reduce) return;
+      if (motion.matches) return;
       if (e.target.closest && e.target.closest('a, button, input, textarea, select, iframe, canvas, .fstage, .ftabs, .pcard, .dest, .demo')) return;
       ripples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
     }, { passive: true });
 
     var slow = 0, frames = 0, budgetCut = false;
-    function frame(t) {
-      if (document.hidden) { requestAnimationFrame(frame); return; }
+    function frame(t, reduce) {
+      if (reduce) { meteors.length = ripples.length = 0; act = 0; }
       var f0 = performance.now();
       var light = document.documentElement.getAttribute('data-theme') === 'light';
       var tt = reduce ? 0 : t, A = light ? 0.55 : 1;
@@ -241,47 +343,20 @@
       // 自动降级：设备画得太慢就减少星星数量
       frames++; if (performance.now() - f0 > 14) slow++;
       if (frames === 90) { if (!budgetCut && slow > 45) { budgetCut = true; stars = stars.filter(function (_, i) { return i % 2 === 0; }); } frames = slow = 0; }
-      requestAnimationFrame(frame);
     }
     build();
-    requestAnimationFrame(frame);
+    animateWhenVisible(null, frame);
   }
 
-  // 首页项目星座：六颗星代表六个项目。可以抓起、甩出（弹簧拉回）；靠近会被吸引并显示名字；点击进入项目页；
-  // 抓起/点击时按五声音阶发声；背景小星点随鼠标视差闪烁，偶尔划过流星。
-  function initConstellation() {
-    var sky = document.getElementById('sky');
-    if (!sky) return;
-    var cv = sky.querySelector('canvas'), ctx = cv.getContext('2d');
-    var SKY = JSON.parse(document.getElementById('stars-data').textContent), data = SKY.stars;
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // 北斗七星（按真实星图的相对位置）：天枢 天璇 天玑 天权 玉衡 开阳 瑶光；再沿天璇→天枢的指极线找到北极星
-    var homes = data.map(function (d) { return [d.x, d.y]; }), edges = SKY.edges, pointer = SKY.pointer || [], groups = SKY.groups || [];
-    var MIZAR = data.findIndex ? data.findIndex(function (d) { return d.star_en === 'Mizar'; }) : 5;
-    var notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66]; // 五声音阶 C D E G A C D
-    var W = 0, H = 0, dpr = 1, mouse = { x: -999, y: -999, in: false }, grab = null, hover = -1, t0 = performance.now();
+  /* js/audio.js */
+  function createPiano(sky) {
     var muted = false; try { muted = localStorage.getItem('skyMuted') === '1'; } catch (e) {}
-    sky.classList.toggle('muted', muted);
-
-    var stars = data.map(function (d, i) {
-      return { d: d, i: i, x: 0, y: 0, vx: 0, vy: 0, r: d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2, ph: Math.random() * 6.28, pulse: 0 };
-    });
-    var dust = [];
-    for (var k = 0; k < 90; k++) dust.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .3, z: Math.random() * .8 + .2, ph: Math.random() * 6.28 });
-    var shoot = null, nextShoot = performance.now() + 4000;
-
-    function home(s, t) {
-      var h = homes[s.i];
-      return [h[0] * W + Math.sin(t / 2300 + s.ph) * 10, h[1] * H + Math.cos(t / 2900 + s.ph) * 8];
+    const muteButton = sky.querySelector('.sky-mute');
+    function updateMute() {
+      sky.classList.toggle('muted', muted);
+      muteButton.setAttribute('aria-pressed', String(muted));
     }
-    function resize() {
-      var r = cv.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = r.width; H = r.height;
-      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars.forEach(function (s) { if (!s.x) { var h = home(s, 0); s.x = h[0]; s.y = h[1]; } });
-    }
+    updateMute();
 
     // 声音：真钢琴采样（Salamander Grand Piano，CC BY 3.0），首次靠近星图时预加载
     var ac = null, master = null, bufs = {}, loading = false;
@@ -310,6 +385,7 @@
       });
     }
     function voice(m, vel) {
+      if (muted) return true;
       var b = bufs[m[0]]; if (!b) return false;
       var t = ac.currentTime, src = ac.createBufferSource(), g = ac.createGain();
       src.buffer = b; src.playbackRate.value = Math.pow(2, m[1] / 12);
@@ -333,67 +409,215 @@
 
     sky.addEventListener('pointerenter', preload, { once: true });
     sky.addEventListener('touchstart', preload, { passive: true, once: true });
-
-    function pick(x, y) {
-      var best = -1, bd = 30 * 30;
-      stars.forEach(function (s, i) { var dx = s.x - x, dy = s.y - y, dd = dx * dx + dy * dy; if (dd < bd) { bd = dd; best = i; } });
-      return best;
-    }
-    function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-
-    cv.addEventListener('pointermove', function (e) {
-      var p = pos(e); mouse.x = p.x; mouse.y = p.y; mouse.in = true;
-      if (grab) {
-        var s = stars[grab.i];
-        if (Math.abs(p.x - grab.sx) + Math.abs(p.y - grab.sy) > 6) grab.moved = true;
-        grab.vx = p.x - grab.lx; grab.vy = p.y - grab.ly; grab.lx = p.x; grab.ly = p.y;
-        s.x = p.x; s.y = p.y;
-        if (grab.moved) e.preventDefault();
-      } else {
-        hover = pick(p.x, p.y);
-        cv.classList.toggle('pointing', hover >= 0);
-      }
-    });
-    cv.addEventListener('pointerleave', function () { mouse.in = false; if (!grab) hover = -1; });
-    cv.addEventListener('pointerdown', function (e) {
-      lastTouch = e.pointerType !== 'mouse';
-      var p = pos(e), i = pick(p.x, p.y);
-      if (i < 0) return;
-      grab = { i: i, sx: p.x, sy: p.y, lx: p.x, ly: p.y, vx: 0, vy: 0, moved: false, id: e.pointerId, prev: hover };
-      hover = i; stars[i].pulse = 1; pluck(i);
-      sky.classList.add('used'); cv.classList.add('grabbing');
-      try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-      if (e.pointerType !== 'mouse') e.preventDefault();
-    });
-    var lastClick = { i: -1, t: 0 }, lastTouch = false;
-    function release(e) {
-      if (!grab) return;
-      var s = stars[grab.i];
-      if (!grab.moved) {
-        var now = Date.now(), href = s.d.href;
-        if (!href) { hover = grab.i; }
-        else if (e && e.pointerType === 'mouse') {
-          // 电脑：单击弹一个音，双击进入项目
-          if (lastClick.i === grab.i && now - lastClick.t < 420) { lastClick = { i: -1, t: 0 }; setTimeout(function () { location.href = href; }, 120); }
-          else lastClick = { i: grab.i, t: now };
-        } else if (grab.prev !== grab.i) { hover = grab.i; }   // 手机第一次点：弹音并显示名字，再点才进入
-        else { setTimeout(function () { location.href = href; }, 160); }
-      } else { s.vx = grab.vx * 0.9; s.vy = grab.vy * 0.9; }
-      grab = null; cv.classList.remove('grabbing');
-    }
-    cv.addEventListener('pointerup', release);
-    cv.addEventListener('pointercancel', release);
-    sky.querySelector('.sky-mute').addEventListener('click', function () {
-      muted = !muted; sky.classList.toggle('muted', muted);
+    muteButton.addEventListener('click', function () {
+      muted = !muted; updateMute();
       try { localStorage.setItem('skyMuted', muted ? '1' : '0'); } catch (e) {}
       if (!muted) pluck(2);
     });
+    return pluck;
+  }
+
+  /* js/star-controls.js */
+  // Pointer hover is transient. A tapped star stays selected after pointerleave.
+  function bindStarControls(sky, stars, pluck, redraw) {
+    const canvas = sky.querySelector('canvas');
+    const status = sky.querySelector('.sky-status');
+    const mouse = { x: 0, y: 0, in: false };
+    let grab = null;
+    let hovered = -1;
+    let tapped = -1;
+    let keyboard = -1;
+    let click = null;
+
+    function active() {
+      if (grab) return grab.i;
+      if (keyboard >= 0) return keyboard;
+      return tapped >= 0 ? tapped : hovered;
+    }
+
+    function position(event) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    function pick(point) {
+      let best = -1, distance = 30;
+      stars.forEach((star, index) => {
+        const d = Math.hypot(star.x - point.x, star.y - point.y);
+        if (d < distance) { best = index; distance = d; }
+      });
+      return best;
+    }
+
+    function open(index) {
+      const href = stars[index].d.href;
+      if (href) setTimeout(() => { location.href = previewURL(href); }, 120);
+    }
+
+    function play(index) {
+      stars[index].pulse = motion.matches ? 0 : 1;
+      pluck(index);
+      sky.classList.add('used');
+      redraw();
+    }
+
+    canvas.addEventListener('pointerdown', event => {
+      if (grab || !event.isPrimary || event.button !== 0) return;
+      const point = position(event);
+      const i = pick(point);
+      keyboard = hovered = -1;
+      if (i < 0 || event.pointerType === 'mouse') tapped = -1;
+      if (i < 0) { click = null; redraw(); return; }
+      grab = { id: event.pointerId, i, start: point, last: point, vx: 0, vy: 0, moved: false };
+      canvas.classList.add('grabbing');
+      canvas.setPointerCapture(event.pointerId);
+      if (event.pointerType !== 'mouse') event.preventDefault();
+      play(i);
+    });
+
+    canvas.addEventListener('pointermove', event => {
+      if (!event.isPrimary || (grab && grab.id !== event.pointerId)) return;
+      const point = position(event);
+      if (event.pointerType === 'mouse') Object.assign(mouse, point, { in: true });
+      if (grab) {
+        const star = stars[grab.i];
+        if (Math.hypot(point.x - grab.start.x, point.y - grab.start.y) > 6) grab.moved = true;
+        if (grab.moved) {
+          grab.vx = point.x - grab.last.x;
+          grab.vy = point.y - grab.last.y;
+          star.x = point.x;
+          star.y = point.y;
+          grab.last = point;
+        }
+      } else if (event.pointerType === 'mouse') {
+        hovered = pick(point);
+        tapped = keyboard = -1;
+        canvas.classList.toggle('pointing', hovered >= 0);
+      }
+      redraw();
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      mouse.in = false;
+      hovered = -1;
+      redraw();
+    });
+
+    function release(event) {
+      if (!grab || grab.id !== event.pointerId) return;
+      const drag = grab;
+      const i = drag.i;
+      grab = null;
+      canvas.classList.remove('grabbing');
+      if (event.type !== 'pointerup' || drag.moved) {
+        tapped = hovered = -1;
+        click = null;
+        if (event.type === 'pointerup') {
+          stars[i].vx = drag.vx * 0.9;
+          stars[i].vy = drag.vy * 0.9;
+        }
+      } else if (event.pointerType === 'mouse') {
+        hovered = i;
+        const now = performance.now();
+        if (click && click.i === i && now - click.time < 420) {
+          click = null;
+          open(i);
+        } else {
+          click = { i, time: now };
+        }
+      } else {
+        click = null;
+        if (tapped === i) open(i);
+        tapped = i;
+      }
+      redraw();
+    }
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      canvas.addEventListener(type, release);
+    }
+
+    document.addEventListener('pointerdown', event => {
+      if (event.target !== canvas && tapped >= 0) { tapped = -1; redraw(); }
+    });
+
+    function select(index) {
+      keyboard = (index + stars.length) % stars.length;
+      const star = stars[keyboard].d;
+      const lang = document.documentElement.dataset.lang;
+      status.textContent = star['star_' + lang] + ' · ' + star[lang];
+      redraw();
+    }
+    canvas.addEventListener('focus', () => {
+      if (canvas.matches(':focus-visible') && !grab) select(0);
+    });
+    canvas.addEventListener('blur', () => { keyboard = -1; redraw(); });
+    canvas.addEventListener('keydown', event => {
+      const index = Math.max(0, active());
+      switch (event.key) {
+        case 'ArrowUp': case 'ArrowLeft': select(index - 1); break;
+        case 'ArrowDown': case 'ArrowRight': select(index + 1); break;
+        case ' ': select(index); play(index); break;
+        case 'Enter': if (!event.repeat) open(index); break;
+        case 'Escape': tapped = hovered = keyboard = -1; redraw(); break;
+        default: return;
+      }
+      event.preventDefault();
+    });
+
+    return {
+      mouse, active,
+      get grab() { return grab; },
+      get touch() { return tapped >= 0 || (grab && !mouse.in); },
+      get keyboard() { return keyboard >= 0; },
+    };
+  }
+
+  /* js/constellation.js */
+  // 星图的指针、弹簧运动与绘制。声音由 createPiano 管理。
+  function initConstellation() {
+    var sky = document.getElementById('sky');
+    if (!sky) return;
+    var cv = sky.querySelector('canvas'), ctx = cv.getContext('2d');
+    var SKY = JSON.parse(document.getElementById('stars-data').textContent), data = SKY.stars;
+    if (!ctx) return;
+    // 北斗七星（按真实星图的相对位置）：天枢 天璇 天玑 天权 玉衡 开阳 瑶光；再沿天璇→天枢的指极线找到北极星
+    var homes = data.map(function (d) { return [d.x, d.y]; }), edges = SKY.edges, pointer = SKY.pointer || [], groups = SKY.groups || [];
+    var MIZAR = data.findIndex ? data.findIndex(function (d) { return d.star_en === 'Mizar'; }) : 5;
+    let W = 0, H = 0, dpr = 1, compact = false;
+    var pluck = createPiano(sky);
+    var stars = data.map(function (d, i) {
+      return { d: d, i: i, x: 0, y: 0, vx: 0, vy: 0, r: d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2, ph: Math.random() * 6.28, pulse: 0 };
+    });
+    var dust = [];
+    for (var k = 0; k < 90; k++) dust.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .3, z: Math.random() * .8 + .2, ph: Math.random() * 6.28 });
+    var shoot = null, nextShoot = performance.now() + 4000;
+
+    function home(s, t) {
+      var h = homes[s.i];
+      const drift = compact ? 3 : 8;
+      return [h[0] * W + Math.sin(t / 2300 + s.ph) * drift,
+              h[1] * H + Math.cos(t / 2900 + s.ph) * drift];
+    }
+    function resize() {
+      var r = cv.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (W === r.width && H === r.height && cv.width === Math.round(W * dpr)) return;
+      W = r.width; H = r.height;
+      compact = W < 515;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      stars.forEach(function (s) {
+        [s.x, s.y] = home(s, motion.matches ? 0 : performance.now());
+        s.vx = s.vy = 0;
+      });
+    }
 
     function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
-    var col = {}, colAt = 0;
-    function colors(t) {
-      if (t - colAt < 800) return col;
-      colAt = t; col = { paper: css('--paper') || '#efebe1', line: css('--line') || '#2b3146', dim: css('--dim') || '#767c93', panel: css('--panel') || '#181c2a', light: document.documentElement.getAttribute('data-theme') === 'light' };
+    let col;
+    function colors() {
+      const light = document.documentElement.dataset.theme === 'light';
+      if (col && col.light === light) return col;
+      col = { paper: css('--paper') || '#efebe1', line: css('--line') || '#2b3146', dim: css('--dim') || '#767c93', panel: css('--panel') || '#181c2a', light };
       return col;
     }
     function rgba(hex, a) {
@@ -401,12 +625,20 @@
       var n = parseInt(m, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')';
     }
 
-    function step(t) {
-      var c = colors(t), lang = document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
+    function step(t, reduce) {
+      const { mouse, grab } = controls;
+      const selected = controls.active();
+      if (reduce) { t = 0; shoot = null; }
+      var c = colors(), lang = document.documentElement.getAttribute('data-lang') === 'zh' ? 'zh' : 'en';
       // 物理
       stars.forEach(function (s, i) {
         if (grab && grab.i === i) return;
-        var h = home(s, reduce ? 0 : t);
+        var h = home(s, t);
+        if (reduce) {
+          s.x = h[0]; s.y = h[1];
+          s.vx = s.vy = s.pulse = 0;
+          return;
+        }
         var ax = (h[0] - s.x) * 0.012, ay = (h[1] - s.y) * 0.012;
         if (mouse.in && !grab) {
           var dx = mouse.x - s.x, dy = mouse.y - s.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -448,8 +680,12 @@
       ctx.setLineDash([]);
       // 星座名
       ctx.font = '500 9px "Cascadia Mono", Consolas, monospace';
-      ctx.fillStyle = c.light ? 'rgba(80,64,40,.42)' : 'rgba(214,220,240,.32)';
-      groups.forEach(function (g) { ctx.fillText(lang === 'zh' ? g.zh : g.en, g.x * W - px * 4, g.y * H - py * 4); });
+      ctx.fillStyle = c.light ? 'rgba(80,64,40,.66)' : 'rgba(214,220,240,.58)';
+      groups.forEach(function (g) {
+        const [gx, gy] = compact && g.compact ? g.compact : [g.x, g.y];
+        const x = Math.max(5, Math.min(gx * W - px * 4, W - ctx.measureText(g[lang]).width - 5));
+        ctx.fillText(g[lang], x, Math.max(11, gy * H - py * 4), W - 10);
+      });
       // 连线：拉得越长越亮
       edges.forEach(function (e) {
         var a = stars[e[0]], b = stars[e[1]], ha = homes[e[0]], hb = homes[e[1]];
@@ -473,10 +709,10 @@
         ctx.closePath();
       }
       stars.forEach(function (s, i) {
-        var on = i === hover || (grab && grab.i === i);
+        var on = i === selected;
         ctx.globalAlpha = s.d.unlit && !on ? .72 : 1;
         var tw = 0.5 + 0.5 * Math.sin(t / 700 + s.ph);
-        var R = s.r * (on ? 1.35 : 1) + s.pulse * 6;
+        var R = (s.r * (on ? 1.35 : 1) + s.pulse * 6) * (compact ? 0.72 : 1);
         var gl = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, R * 3.2);
         gl.addColorStop(0, rgba(s.d.color, on ? .45 : .22 + tw * .1)); gl.addColorStop(1, rgba(s.d.color, 0));
         ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(s.x, s.y, R * 3.2, 0, 6.283); ctx.fill();
@@ -488,7 +724,15 @@
         // 小字星名（像星图上的标注）
         ctx.font = '500 9.5px "Cascadia Mono", Consolas, monospace';
         ctx.fillStyle = on ? s.d.color : c.dim;
-        if (!s.d.unlit || on) ctx.fillText((lang === 'zh' ? s.d.star_zh : s.d.star_en).toUpperCase(), s.x + len * .6 + 4, s.y + len * .6 + 10);
+        // 在窄屏上保留两颗指向星的标注，其余星名仍可通过点击或键盘查看。
+        const landmark = s.d.star_en === 'Polaris' || s.d.star_en === 'Dubhe';
+        if (on || (!s.d.unlit && (!compact || landmark))) {
+          const label = s.d['star_' + lang].toUpperCase();
+          const width = ctx.measureText(label).width;
+          let x = s.x + len * .6 + 4;
+          if (x + width > W - 4) x = s.x - len * .6 - width - 4;
+          ctx.fillText(label, Math.max(4, x), Math.min(H - 5, s.y + len * .6 + 10));
+        }
         ctx.globalAlpha = 1;
       });
       // 开阳旁边的辅星 Alcor
@@ -496,29 +740,33 @@
       ctx.fillStyle = c.light ? 'rgba(80,64,40,.55)' : 'rgba(239,235,225,.75)';
       spark(mz.x + 13, mz.y - 9, 4.2, -Math.PI / 2); ctx.fill();
       // 标签
-      var li = grab ? grab.i : hover;
+      var li = selected;
       if (li >= 0) {
-        var s = stars[li], name = s.d[lang], cat = (lang === 'zh' ? s.d.star_zh + ' · ' + s.d.czh : s.d.star_en + ' · ' + s.d.cen), sub = !s.d.href ? (lang === 'zh' ? '这里会是下一个项目' : 'A future project goes here') : (lastTouch ? (lang === 'zh' ? '再点一下进入 →' : 'Tap again to open →') : (lang === 'zh' ? '双击进入 →' : 'Double-click to open →'));
+        var s = stars[li], name = s.d[lang], cat = (lang === 'zh' ? s.d.star_zh + ' · ' + s.d.czh : s.d.star_en + ' · ' + s.d.cen), sub = !s.d.href ? (lang === 'zh' ? '这里会是下一个项目' : 'A future project goes here') : (controls.touch ? (lang === 'zh' ? '再点一下进入 →' : 'Tap again to open →') : (lang === 'zh' ? '双击进入 →' : 'Double-click to open →'));
+        if (controls.keyboard && s.d.href) sub = lang === 'zh' ? '回车进入 →' : 'Enter to open →';
         ctx.font = '400 17px Georgia, "Noto Serif SC", serif'; var w1 = ctx.measureText(name).width;
         ctx.font = '500 10px "Cascadia Mono", Consolas, monospace'; var w2 = ctx.measureText(cat.toUpperCase()).width, w3 = ctx.measureText(sub).width;
-        var bw = Math.max(w1, w2, w3) + 24, bh = 64, bx = s.x + 18, by = s.y - bh - 10;
+        var bw = Math.min(W - 12, Math.max(w1, w2, w3) + 24), bh = 64, bx = s.x + 18, by = s.y - bh - 10;
         if (bx + bw > W - 6) bx = s.x - bw - 18; if (by < 6) by = s.y + 18;
+        bx = Math.max(6, Math.min(W - bw - 6, bx));
+        by = Math.max(6, Math.min(H - bh - 6, by));
         ctx.fillStyle = c.light ? 'rgba(255,255,255,.94)' : 'rgba(24,28,42,.92)';
         ctx.strokeStyle = rgba(s.d.color, .7); ctx.lineWidth = 1;
         if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 9); ctx.fill(); ctx.stroke(); } else { ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh); }
-        ctx.fillStyle = c.paper; ctx.font = '400 17px Georgia, "Noto Serif SC", serif'; ctx.fillText(name, bx + 12, by + 24);
-        ctx.fillStyle = s.d.color; ctx.font = '500 10px "Cascadia Mono", Consolas, monospace'; ctx.fillText(cat.toUpperCase(), bx + 12, by + 40);
-        ctx.fillStyle = c.dim; ctx.fillText(sub, bx + 12, by + 55);
+        ctx.fillStyle = c.paper; ctx.font = '400 17px Georgia, "Noto Serif SC", serif'; ctx.fillText(name, bx + 12, by + 24, bw - 24);
+        ctx.fillStyle = s.d.color; ctx.font = '500 10px "Cascadia Mono", Consolas, monospace'; ctx.fillText(cat.toUpperCase(), bx + 12, by + 40, bw - 24);
+        ctx.fillStyle = c.dim; ctx.fillText(sub, bx + 12, by + 55, bw - 24);
       }
-      requestAnimationFrame(step);
     }
     resize();
     window.addEventListener('resize', resize);
-    requestAnimationFrame(step);
+    const redraw = animateWhenVisible(sky, step);
+    const controls = bindStarControls(sky, stars, pluck, redraw);
   }
 
+  /* js/feature.js */
   // 首页精选：一次展示一个项目
-  // 插画里的零件跟着进度 --phase（0→1）动：滚轮往下滚，进度往前走，走完一段就切到下一个项目；往上滚倒放。
+  // 鼠标放在展示区直接滚动，向下播放，向上倒放。到整个列表的首尾后继续滚动网页。
   // 没人操作时自动慢慢播放；也可以点列表、手机左右滑、方向键切换。手机上切换时轻微震动（仅安卓浏览器支持）。
   function initFeature() {
     var box = document.getElementById('feature');
@@ -528,8 +776,17 @@
     var tabs = box.querySelectorAll('.ftab');
     var cur = box.querySelector('.fcur');
     var n = slides.length, active = 0, phase = 0, target = 0, lastUser = 0, lockUntil = 0, hovering = false;
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const fills = Array.from(tabs, tab => tab.querySelector('.fill'));
+    let rendered = -1, progress = -1;
     var AUTO_MS = 7000, IDLE_MS = 4000, PER_PROJECT = 650; // 滚多少像素走完一个项目
+
+    const toggle = box.querySelector('.auto-toggle');
+    let paused = false;
+    toggle.addEventListener('click', () => {
+      paused = !paused;
+      toggle.setAttribute('aria-pressed', String(paused));
+      if (!paused) lastUser = -IDLE_MS;
+    });
 
     function now() { return performance.now(); }
     function buzz() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
@@ -537,6 +794,8 @@
     function switchTo(i, dir, start) {
       i = (i + n) % n;
       if (i === active) return;
+      if (slides[active].contains(document.activeElement)) stage.focus({ preventScroll: true });
+      slides[i].classList.remove('leaving');
       var prev = slides[active];
       stage.classList.remove('dir-up', 'dir-down');
       stage.classList.add(dir > 0 ? 'dir-down' : 'dir-up');
@@ -546,19 +805,22 @@
       for (var k = 0; k < n; k++) {
         var on = k === active;
         slides[k].classList.toggle('is-active', on);
+        slides[k].inert = !on;
+        tabs[k].tabIndex = on ? 0 : -1;
         slides[k].setAttribute('aria-hidden', on ? 'false' : 'true');
         tabs[k].classList.toggle('is-active', on);
         tabs[k].setAttribute('aria-selected', on ? 'true' : 'false');
       }
       if (cur) cur.textContent = (active + 1 < 10 ? '0' : '') + (active + 1);
+      redraw();
       lockUntil = now() + 450;
       var row = box.querySelector('.ftabs');
       if (row && row.scrollWidth > row.clientWidth + 4) {
-        try { row.scrollTo({ left: Math.max(0, tabs[active].offsetLeft - 16), behavior: 'smooth' }); } catch (e) { row.scrollLeft = tabs[active].offsetLeft - 16; }
+        try { row.scrollTo({ left: Math.max(0, tabs[active].offsetLeft - 16), behavior: motion.matches ? 'instant' : 'smooth' }); } catch (e) { row.scrollLeft = tabs[active].offsetLeft - 16; }
       }
     }
 
-    function userTouched() { lastUser = now(); box.classList.add('used'); }
+    function userTouched() { redraw(); lastUser = now(); box.classList.add('used'); }
 
     function nudge(delta) {          // delta：以"一个项目"为单位的进度变化；返回是否消费了这次滚动
       if (delta > 0 && active === n - 1 && target >= 1) return false;
@@ -575,6 +837,8 @@
     }
 
     stage.addEventListener('wheel', function (e) {
+      // 让浏览器处理缩放手势。普通滚轮和横向触控板都可以控制进度。
+      if (e.ctrlKey || e.metaKey) return;
       var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (e.deltaMode === 1) d *= 33; else if (e.deltaMode === 2) d *= 400;
       if (nudge(d / PER_PROJECT)) e.preventDefault();
@@ -582,8 +846,8 @@
 
     function jump(dir) {
       var next = active + dir;
-      if (next < 0 || next >= n) return false;
-      userTouched(); switchTo(next, dir, 0); return true;
+      userTouched();
+      switchTo(next, dir, 0);
     }
     tabs.forEach(function (t, k) {
       t.addEventListener('click', function () { userTouched(); switchTo(k, k > active ? 1 : -1, 0); });
@@ -592,7 +856,7 @@
     // 手机/触控笔：左右拖动插画来播放动画，拖过一个项目的长度就切换；上下滑照常滚动页面
     var drag = null, justDragged = false;
     stage.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' || toggle.contains(e.target)) return;
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY, base: target, on: false };
     });
     stage.addEventListener('pointermove', function (e) {
@@ -612,6 +876,7 @@
         if (active > 0) { switchTo(active - 1, -1, 1); buzz(); drag.x = e.clientX; drag.base = 1; t = 1; } else t = 0;
       }
       target = t;
+      redraw();
     });
     function endDrag(e) {
       if (!drag || (e && e.pointerId !== drag.id)) return;
@@ -623,8 +888,14 @@
     stage.addEventListener('click', function (e) { if (justDragged) { e.preventDefault(); e.stopPropagation(); } }, true);
 
     function onKey(e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { if (jump(1)) e.preventDefault(); }
-      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { if (jump(-1)) e.preventDefault(); }
+      const onTab = e.currentTarget.classList.contains('ftabs');
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') jump(1);
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') jump(-1);
+      else if (e.key === 'Home' && onTab) { userTouched(); switchTo(0, -1, 0); }
+      else if (e.key === 'End' && onTab) { userTouched(); switchTo(n - 1, 1, 0); }
+      else return;
+      if (onTab) tabs[active].focus({ preventScroll: true });
+      e.preventDefault();
     }
     stage.addEventListener('keydown', onKey);
     box.querySelector('.ftabs').addEventListener('keydown', onKey);
@@ -633,63 +904,32 @@
     box.addEventListener('mouseleave', function () { hovering = false; });
 
     var last = now();
-    function frame(t) {
-      var dt = Math.min(64, t - last); last = t;
-      if (!reduce && !hovering && !document.hidden && t - lastUser > IDLE_MS) {
+    function frame(t, reduce) {
+      var dt = Math.max(0, Math.min(64, t - last)); last = t;
+      const focused = box.contains(document.activeElement) && document.activeElement !== toggle;
+      if (!reduce && !paused && !hovering && !drag && !focused && t - lastUser > IDLE_MS) {
         target += dt / AUTO_MS;
-        if (target >= 1) switchTo(active + 1, 1, 0);
+        if (target >= 1) {
+          if (n > 1) switchTo(active + 1, 1, 0);
+          else phase = target = 0;
+        }
       }
-      phase += (target - phase) * Math.min(1, dt / (drag && drag.on ? 40 : 110));
+      if (reduce) phase = target;
+      else phase += (target - phase) * Math.min(1, dt / (drag && drag.on ? 40 : 110));
       if (Math.abs(target - phase) < 0.0005) phase = target;
+      if (active === rendered && phase === progress) return;
+      if (rendered >= 0 && rendered !== active) fills[rendered].style.width = '0%';
+      rendered = active;
+      progress = phase;
       slides[active].style.setProperty('--phase', phase.toFixed(4));
       updateShapeSound(slides[active].querySelector('.art'), phase);
       updateCounts(slides[active], phase);
-      for (var k = 0; k < n; k++) {
-        var f = tabs[k].querySelector('.fill');
-        if (f) f.style.width = (k === active ? phase * 100 : 0).toFixed(1) + '%';
-      }
-      requestAnimationFrame(frame);
+      fills[active].style.width = (phase * 100).toFixed(1) + '%';
     }
-    requestAnimationFrame(frame);
+    const redraw = animateWhenVisible(box, frame);
   }
 
-
-  // 插画里的数字跟着 --phase 变化（如用量面板 42.1M → 92.0M）
-  function updateCounts(root, p) {
-    if (!root) return;
-    var cs = root.querySelectorAll('.count');
-    for (var i = 0; i < cs.length; i++) {
-      var c = cs[i], a = parseFloat(c.getAttribute('data-from')), b = parseFloat(c.getAttribute('data-to'));
-      var dec = c.hasAttribute('data-dec') ? +c.getAttribute('data-dec') : 1;
-      var v = (a + (b - a) * p).toFixed(dec) + (c.getAttribute('data-unit') || '');
-      if (c.textContent !== v) c.textContent = v;
-    }
-  }
-
-  // 项目页大图、项目目录卡片：插画零件跟着页面滚动位置动
-  function initScrollArt() {
-    var els = document.querySelectorAll('.dh-art, .pcard-art');
-    if (!els.length) return;
-    var ticking = false;
-    function update() {
-      ticking = false;
-      var vh = window.innerHeight;
-      els.forEach(function (el) {
-        var r = el.getBoundingClientRect();
-        var p = (vh - r.top) / (vh + r.height);
-        if (el.classList.contains('dh-art')) p = Math.min(1, window.scrollY / Math.max(1, r.height + 160)); // 顶部大图：从页面顶端开始算
-        p = Math.min(1, Math.max(0, p));
-        el.style.setProperty('--phase', p.toFixed(4));
-        updateShapeSound(el.querySelector('.art'), p);
-        updateCounts(el, p);
-      });
-    }
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-    window.addEventListener('resize', update);
-    update();
-  }
-
-
+  /* js/article.js */
   // 训练过程：滚到可见时播放图表/时间线动画；对比滑块
   function initTraining() {
     var els = document.querySelectorAll('.tl-chart, .tl-item');
@@ -735,17 +975,26 @@
     spy();
   }
 
+  /* js/main.js */
+  // GitHub Pages resolves directory URLs. Local file previews need the actual file.
+  function previewURL(href) {
+    if (location.protocol !== 'file:') return href;
+    const url = new URL(href, location.href);
+    if (url.protocol !== 'file:' || !url.pathname.endsWith('/')) return href;
+    url.pathname += 'index.html';
+    return url.href;
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    setLang(getLang());
-    var btn = document.querySelector('.lang-btn');
-    if (btn) btn.addEventListener('click', function () {
-      setLang(document.documentElement.getAttribute('data-lang') === 'en' ? 'zh' : 'en');
-    });
-    setTheme(getTheme());
-    var tb = document.querySelector('.theme-btn');
-    if (tb) tb.addEventListener('click', function () {
-      setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-    });
+    if (location.protocol === 'file:') {
+      document.querySelectorAll('a[href], iframe[src]').forEach(el => {
+        const key = el.tagName === 'IFRAME' ? 'src' : 'href';
+        const href = el.getAttribute(key);
+        const target = previewURL(href);
+        if (href !== target) el.setAttribute(key, target);
+      });
+    }
+    initPreferences();
     initStarfield();
     initConstellation();
     initFeature();
@@ -756,7 +1005,10 @@
     document.querySelectorAll('[data-back]').forEach(function (b) {
       b.addEventListener('click', function (e) {
         var ref = document.referrer;
-        if (ref && ref.indexOf(location.origin) === 0 && ref !== location.href && history.length > 1) { e.preventDefault(); history.back(); }
+        if (ref && new URL(ref).origin === location.origin && ref !== location.href && history.length > 1) {
+          e.preventDefault();
+          history.back();
+        }
       });
     });
   });

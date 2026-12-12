@@ -1,0 +1,328 @@
+"""Browser regression tests. All requests stay local, including analytics and embeds."""
+
+import unittest
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = "https://site.test/"
+
+
+def local_only(route):
+    url = urlsplit(route.request.url)
+    path = (ROOT / unquote(url.path).lstrip("/")).resolve()
+    if url.netloc != "site.test" or not path.is_relative_to(ROOT):
+        route.abort()
+        return
+    if path.is_dir():
+        path /= "index.html"
+    if path.is_file():
+        route.fulfill(path=path)
+    else:
+        route.fulfill(status=404, body="Not found")
+
+
+class BrowserTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pw = sync_playwright().start()
+        cls.addClassCleanup(pw.stop)
+        cls.browser = pw.chromium.launch()
+        cls.addClassCleanup(cls.browser.close)
+
+    def open_page(self, width=390, touch=True, motion="reduce", init=None):
+        page = self.browser.new_page(
+            viewport={"width": width, "height": 844},
+            has_touch=touch, is_mobile=touch, reduced_motion=motion,
+        )
+        self.addCleanup(page.close)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        self.addCleanup(self.assertEqual, errors, [])
+        page.set_default_timeout(4000)
+        page.route("**/*", local_only)
+        if init:
+            page.add_init_script(init)
+        page.goto(BASE)
+        return page
+
+    def star(self, page, slug="shapesound"):
+        sky = page.locator("#sky canvas")
+        sky.scroll_into_view_if_needed()
+        box = sky.bounding_box()
+        pos = page.evaluate("""slug => JSON.parse(document.getElementById('stars-data')
+            .textContent).stars.find(s => s.slug === slug)""", slug)
+        return (box["x"] + pos["x"] * box["width"], box["y"] + pos["y"] * box["height"])
+
+    def test_tap_twice_opens_the_selected_project(self):
+        page = self.open_page()
+        xy = self.star(page)
+        page.touchscreen.tap(*xy)
+        page.wait_for_timeout(220)
+        self.assertEqual(page.url, BASE)
+        page.touchscreen.tap(*xy)
+        page.wait_for_url(BASE + "projects/shapesound/")
+
+    def test_desktop_click_plays_double_click_opens(self):
+        page = self.open_page(1440, False)
+        xy = self.star(page)
+        page.mouse.click(*xy)
+        page.wait_for_timeout(500)
+        self.assertEqual(page.url, BASE)
+        page.mouse.dblclick(*xy)
+        page.wait_for_url(BASE + "projects/shapesound/")
+
+    def test_preferences_and_writing_navigation(self):
+        page = self.open_page()
+        page.locator(".lang-btn").click()
+        page.locator(".theme-btn").click()
+        page.locator(".nav a[href='writing/']").click()
+        page.locator(".post-list h2 a").first.click()
+        self.assertEqual(page.locator("html").get_attribute("lang"), "zh-CN")
+        self.assertEqual(page.locator("html").get_attribute("data-theme"), "light")
+        self.assertIn("文章", page.locator(".nav [aria-current]").inner_text())
+        self.assertEqual(page.title(), page.locator('meta[name="title-zh"]').get_attribute("content"))
+
+    def test_double_click_preview_navigates_files(self):
+        page = self.browser.new_page()
+        self.addCleanup(page.close)
+        page.set_default_timeout(5000)
+        page.route("https://**/*", lambda route: route.abort())
+        page.goto((ROOT / "index.html").as_uri())
+        page.locator(".nav a").nth(3).click()
+        page.wait_for_url((ROOT / "writing/index.html").as_uri())
+        article = page.locator(".post-list h2 a").first
+        target = article.evaluate("link => link.href")
+        self.assertTrue(target.endswith("/index.html"))
+        self.assertNotEqual(target, page.url)
+        article.click()
+        page.wait_for_url(target)
+        page.locator(".dlayout .prose h2").first.wait_for(state="visible")
+
+    def test_mobile_navigation_fits_both_languages(self):
+        page = self.open_page()
+        for width in [320, 360, 375, 390, 414, 480, 481]:
+            page.set_viewport_size({"width": width, "height": 844})
+            for lang in ("en", "zh"):
+                with self.subTest(width=width, lang=lang):
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), width)
+                    button = page.locator(".lang-btn").bounding_box()
+                    self.assertLessEqual(button["x"] + button["width"], width)
+                page.locator(".lang-btn").click()
+
+    def test_plain_wheel_scrubs_feature_in_both_directions(self):
+        page = self.open_page(1440, False)
+        stage = page.locator(".fstage")
+        stage.scroll_into_view_if_needed()
+        stage.hover()
+        before = page.evaluate("scrollY")
+        progress = "parseFloat(document.querySelector('.ftab.is-active .fill').style.width)"
+        page.mouse.wheel(0, 325)
+        page.wait_for_function(f"{progress} === 50")
+        page.mouse.wheel(0, -130)
+        page.wait_for_function(f"{progress} === 30")
+        self.assertEqual(page.locator(".fcur").inner_text(), "01")
+        self.assertEqual(page.evaluate("scrollY"), before)
+        page.mouse.wheel(0, 500)
+        page.wait_for_function("document.querySelector('.fcur').textContent === '02'")
+        page.wait_for_timeout(500)
+        page.mouse.wheel(0, -120)
+        page.wait_for_function("document.querySelector('.fcur').textContent === '01'")
+        self.assertEqual(page.evaluate("scrollY"), before)
+
+    def test_wheel_hands_back_page_scroll_at_both_ends(self):
+        page = self.open_page(1440, False)
+        stage = page.locator(".fstage")
+        stage.scroll_into_view_if_needed()
+        stage.hover()
+        before = page.evaluate("scrollY")
+        page.mouse.wheel(0, -160)
+        page.wait_for_function("y => scrollY < y", arg=before)
+        page.locator(".ftab").last.click()
+        stage.scroll_into_view_if_needed()
+        stage.hover()
+        page.wait_for_timeout(500)
+        before = page.evaluate("scrollY")
+        page.mouse.wheel(0, 720)
+        page.wait_for_function("document.querySelector('.ftab.is-active .fill').style.width === '100%'")
+        self.assertEqual(page.evaluate("scrollY"), before)
+        page.mouse.wheel(0, 160)
+        page.wait_for_function("y => scrollY > y", arg=before)
+
+    def test_tap_other_star_changes_selection_and_drag_cancels(self):
+        page = self.open_page(motion="no-preference")
+        xy = self.star(page)
+        other = self.star(page, "run-haoge-run")
+        page.touchscreen.tap(*xy)
+        page.touchscreen.tap(*other)
+        page.wait_for_timeout(225)
+        self.assertEqual(page.url, BASE)
+        touch = page.context.new_cdp_session(page)
+        x, y = other
+        for event, points in [
+            ("touchStart", [{"x": x, "y": y}]),
+            ("touchMove", [{"x": x + 60, "y": y}]),
+            ("touchEnd", []),
+        ]:
+            touch.send("Input.dispatchTouchEvent", {"type": event, "touchPoints": points})
+        page.wait_for_timeout(250)
+        self.assertEqual(page.url, BASE)
+        self.assertNotIn("grabbing", page.locator("#sky canvas").get_attribute("class") or "")
+
+    def test_touch_cancel_is_not_a_second_tap(self):
+        page = self.open_page()
+        x, y = self.star(page)
+        page.touchscreen.tap(x, y)
+        touch = page.context.new_cdp_session(page)
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
+        touch.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+        page.wait_for_timeout(250)
+        self.assertEqual(page.url, BASE)
+        page.touchscreen.tap(x, y)
+        page.wait_for_timeout(250)
+        self.assertEqual(page.url, BASE)
+        page.touchscreen.tap(x, y)
+        page.wait_for_url(BASE + "projects/shapesound/")
+
+    def test_star_keyboard_and_mute_setting(self):
+        page = self.open_page(1366, False)
+        mute = page.locator(".sky-mute")
+        mute.click()
+        self.assertEqual(mute.get_attribute("aria-pressed"), "true")
+        page.reload()
+        self.assertEqual(mute.get_attribute("aria-pressed"), "true")
+        canvas = page.locator("#sky canvas")
+        canvas.focus()
+        canvas.press("ArrowRight")
+        self.assertIn("Run Haoge Run", page.locator("#sky-status").text_content())
+        canvas.press("Space")
+        canvas.press("Enter")
+        page.wait_for_url(BASE + "projects/run-haoge-run/")
+
+    def test_feature_keyboard_and_horizontal_wheel(self):
+        page = self.open_page(1440, False)
+        tab = page.locator(".ftab").first
+        tab.focus()
+        tab.press("ArrowRight")
+        self.assertEqual(page.locator(".ftab:focus").get_attribute("aria-selected"), "true")
+        self.assertEqual(page.locator(".fcur").inner_text(), "02")
+        page.keyboard.press("Home")
+        self.assertEqual(page.locator(".fcur").inner_text(), "01")
+        page.locator(".fstage").hover()
+        page.wait_for_timeout(500)
+        page.mouse.wheel(720, 0)
+        page.wait_for_function("document.querySelector('.fcur').textContent === '02'")
+
+    def test_reduced_motion_repaints_on_resize_and_theme_change_only(self):
+        page = self.open_page(init="""
+          window.paints = 0;
+          const clear = CanvasRenderingContext2D.prototype.clearRect;
+          CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+            if (this.canvas.matches('.bg-sky')) window.paints++;
+            return clear.apply(this, args);
+          };
+        """)
+        page.wait_for_function("paints > 0")
+        page.wait_for_timeout(150)
+        before = page.evaluate("paints")
+        page.wait_for_timeout(200)
+        self.assertEqual(page.evaluate("paints"), before)
+        page.locator(".theme-btn").click()
+        page.wait_for_function("n => paints > n", arg=before)
+        before = page.evaluate("paints")
+        page.set_viewport_size({"width": 360, "height": 740})
+        page.wait_for_function("n => paints > n", arg=before)
+        before = page.evaluate("paints")
+        page.emulate_media(reduced_motion="no-preference")
+        page.wait_for_function("n => paints > n + 3", arg=before)
+
+    def test_touch_ripples_keep_animating_after_resize(self):
+        page = self.open_page(motion="no-preference", init="""
+          window.rings = 0;
+          const arc = CanvasRenderingContext2D.prototype.arc;
+          CanvasRenderingContext2D.prototype.arc = function(x, y, radius, ...args) {
+            if (this.canvas.matches('.bg-sky') && radius > 45) window.rings++;
+            return arc.call(this, x, y, radius, ...args);
+          };
+        """)
+        page.touchscreen.tap(12, 180)
+        page.wait_for_function("rings > 1")
+        page.set_viewport_size({"width": 360, "height": 720})
+        page.wait_for_timeout(1500)
+        before = page.evaluate("rings")
+        page.touchscreen.tap(12, 185)
+        page.wait_for_function("n => rings > n + 1", arg=before)
+
+    def test_slideshow_pause_and_resume(self):
+        page = self.open_page(1366, False, motion="no-preference")
+        toggle = page.locator(".auto-toggle")
+        toggle.click()
+        page.mouse.move(1, 1)
+        self.assertEqual(toggle.get_attribute("aria-pressed"), "true")
+        toggle.click()
+        page.mouse.move(1, 1)
+        progress = "document.querySelector('.ftab.is-active .fill').style.width"
+        page.wait_for_function(f"parseFloat({progress}) > 1")
+        toggle.click()
+        page.mouse.move(1, 1)
+        page.wait_for_timeout(800)
+        before = page.evaluate(progress)
+        page.wait_for_timeout(320)
+        self.assertEqual(page.evaluate(progress), before)
+        page.emulate_media(reduced_motion="reduce")
+        self.assertFalse(toggle.is_visible())
+
+    def test_article_toc_and_training_control(self):
+        page = self.open_page(1440, False)
+        page.goto(BASE + "writing/modules-and-big-picture/")
+        links = page.locator(".toc li a")
+        self.assertGreater(links.count(), 2)
+        link = links.nth(1)
+        href = link.get_attribute("href")
+        link.click()
+        self.assertTrue(page.url.endswith(href))
+        self.assertTrue(page.locator(href).is_visible())
+        page.goto(BASE + "projects/auto-transcription/")
+        slider = page.locator(".cmp-range").first
+        slider.focus()
+        old_value = slider.input_value()
+        slider.press("ArrowRight")
+        self.assertNotEqual(slider.input_value(), old_value)
+        self.assertEqual(page.locator(".cmp").first.evaluate("e=>e.style.getPropertyValue('--pos')"),
+                         slider.input_value() + "%")
+
+    def test_every_page_fits_narrow_screens(self):
+        page = self.open_page(320)
+        files = [ROOT / "index.html", *(ROOT / "about").rglob("index.html"),
+                 *(ROOT / "projects").rglob("index.html"), *(ROOT / "writing").rglob("index.html")]
+        for file in files:
+            if file.parent.name == "play":
+                continue
+            url = BASE + file.relative_to(ROOT).as_posix().removesuffix("index.html")
+            page.goto(url)
+            with self.subTest(url=url):
+                for lang in ("en", "zh"):
+                    self.assertEqual(page.locator("html").get_attribute("data-lang"), lang)
+                    self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
+                    page.locator(".lang-btn").evaluate("button => button.click()")
+
+    def test_star_chart_pauses_offscreen_and_resumes(self):
+        page = self.open_page(motion="no-preference", init="""
+          window.framesDrawn = 0;
+          const clear = CanvasRenderingContext2D.prototype.clearRect;
+          CanvasRenderingContext2D.prototype.clearRect = function(...args) {
+            if (this.canvas.closest('#sky')) window.framesDrawn++;
+            return clear.apply(this, args);
+          };
+        """)
+        page.wait_for_function("framesDrawn > 2")
+        page.evaluate("scrollTo({top: document.body.scrollHeight, behavior:'instant'})")
+        page.wait_for_function("document.querySelector('#sky').getBoundingClientRect().bottom < 0")
+        page.wait_for_timeout(180)
+        paused = page.evaluate("framesDrawn")
+        page.wait_for_timeout(300)
+        self.assertEqual(page.evaluate("framesDrawn"), paused)
+        page.locator("#sky").scroll_into_view_if_needed()
+        page.wait_for_function("n => framesDrawn > n + 2", arg=paused)

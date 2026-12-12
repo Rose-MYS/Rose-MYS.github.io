@@ -1,0 +1,133 @@
+/* Rose · 个人网站 —— 深色笔记本风格（纯手写） */
+:root {
+  color-scheme: dark;
+  --ink: #10131c;
+  --ink-2: #141826;
+  --panel: #181c2a;
+  --panel-2: #1e2334;
+  --line: #2b3146;
+  --line-soft: rgba(214, 220, 240, .055);
+  --paper: #efebe1;
+  --muted: #a9aec0;
+  --dim: #767c93;
+  --lime: #d97757;            /* 站点主色：陶土橙（Claude 风格） */
+  --lime-rgb: 217, 119, 87;
+  --accent: var(--lime);
+  --serif: Georgia, "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
+  --sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "JetBrains Mono", Consolas, "SF Mono", monospace;
+  --wrap: 1180px;
+  --mast: 72px;
+  --glass: rgba(14, 17, 26, .84);
+  --glass-2: rgba(24, 28, 42, .72);
+  --foot-bg: rgba(10, 12, 19, .6);
+  --btn-bg: rgba(255, 255, 255, .03);
+  --ico-bg: rgba(0, 0, 0, .25);
+  --star: rgba(236, 232, 222, .55);
+  --star-dim: rgba(236, 232, 222, .28);
+  --dots: rgba(214, 220, 240, .09);
+  --prose: #d7d8de;
+  --on-accent: #141826;
+  --shadow: #000;
+  --shadow-soft: rgba(0, 0, 0, .35);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--mast); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0;
+  background-color: var(--ink);
+  /* 淡淡的星空：三层不同间距的小星点平铺，错开就不会显得规律 */
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(var(--lime-rgb), .10), transparent 60%),
+    radial-gradient(1px 1px at 23px 41px, var(--star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 131px 87px, var(--star) 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 67px 151px, var(--star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 201px 19px, var(--star-dim) 50%, transparent 52%),
+    radial-gradient(1px 1px at 97px 233px, var(--star-dim) 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 311px 173px, var(--star) 50%, transparent 52%),
+    radial-gradient(1px 1px at 257px 291px, var(--star-dim) 50%, transparent 52%);
+  background-size: auto, 223px 223px, 223px 223px, 223px 223px, 307px 307px, 307px 307px, 389px 389px, 389px 389px;
+  background-attachment: fixed;
+  color: var(--paper);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+img { max-width: 100%; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 12% 22%, var(--star) 50%, transparent 55%),
+    radial-gradient(1.6px 1.6px at 78% 14%, var(--star) 50%, transparent 55%),
+    radial-gradient(2px 2px at 63% 71%, var(--star) 50%, transparent 55%),
+    radial-gradient(1.6px 1.6px at 31% 83%, var(--star) 50%, transparent 55%),
+    radial-gradient(1.8px 1.8px at 91% 52%, var(--star) 50%, transparent 55%);
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+@keyframes twinkle { from { opacity: .15; } to { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { body::before { animation: none; opacity: .5; } }
+/* 星空画布接管背景后，关掉静态星点 */
+.bg-sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: block; }
+html.sky-on body { background-image: none; }
+html.sky-on body::before { display: none; }
+::selection { background: var(--lime); color: #fff; }
+
+/* 中英切换 */
+html[data-lang="en"] .zh { display: none !important; }
+html:not([data-lang="en"]) .en { display: none !important; }
+
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 32px; }
+
+/* ---------- 顶栏 ---------- */
+.mast {
+  position: sticky; top: 0; z-index: 30; height: var(--mast);
+  background: var(--glass);
+  backdrop-filter: blur(10px) saturate(1.2);
+  border-bottom: 1px solid var(--line);
+}
+.mast .wrap { display: flex; align-items: center; gap: 32px; height: 100%; }
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--serif); font-size: 23px; font-weight: 700; letter-spacing: .01em; }
+.brand-mark { width: 30px; height: 30px; color: var(--lime); }
+.nav { display: flex; gap: 30px; margin-left: auto; }
+.nav a { position: relative; text-decoration: none; font-size: 15px; color: var(--muted); padding: 6px 0; transition: color .2s; }
+.nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--lime); transform: scaleX(0); transition: transform .25s; }
+.nav a:hover, .nav a[aria-current="page"] { color: var(--lime); }
+.nav a[aria-current="page"]::after, .nav a:hover::after { transform: scaleX(1); }
+.lang-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: .1em;
+  color: var(--paper); background: transparent;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  transition: border-color .2s, color .2s;
+}
+.lang-btn:hover { border-color: var(--lime); color: var(--lime); }
+.lang-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+
+/* ---------- 通用小件 ---------- */
+.kicker, .kicker-s, .meta, .crumb, .date, .num {
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; text-transform: uppercase;
+}
+.kicker { display: inline-flex; align-items: center; gap: 10px; color: var(--lime); }
+.kicker i { width: 9px; height: 9px; background: var(--lime); border-radius: 50%; box-shadow: 0 0 0 4px rgba(var(--lime-rgb), .18); }
+.meta { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 0; color: var(--accent); }
+.meta .sep { width: 1px; height: 12px; background: var(--line); }
+.meta .st { color: var(--muted); }
+em { font-style: italic; }
+h1 em, h2 em, h3 em { color: var(--accent); font-weight: 400; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  padding: 10px 18px; border-radius: 6px;
+  border: 1px solid var(--line); color: var(--paper); background: var(--btn-bg);
+  transition: transform .2s, border-color .2s, background .2s, color .2s;
+}
+.btn i { font-style: normal; opacity: .8; }
+.btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.btn.solid { background: var(--accent); border-color: var(--accent); color: var(--on-accent); box-shadow: 0 8px 22px -12px var(--accent); }
+.btn.solid:hover { color: var(--on-accent); filter: brightness(1.06); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
