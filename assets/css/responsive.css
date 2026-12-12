@@ -1,0 +1,67 @@
+/* ---------- 窄屏 ---------- */
+@media (max-width: 1240px) {
+  .sky canvas { height: calc(100% - 50px); }
+  .sky-ui { height: 50px; bottom: 0; gap: 10px; }
+  .sky-hint { font-size: 10px; letter-spacing: .06em; line-height: 1.45; }
+}
+@media (max-width: 900px) {
+  .dh-grid { grid-template-columns: minmax(0, 1fr); }
+  .phead h1, .pcard h3, .fslide-body h3 { overflow-wrap: anywhere; }
+  .dh-art { order: -1; }
+  .pgrid, .dests { grid-template-columns: 1fr; }
+  .feature { grid-template-columns: 1fr; }
+  .ftabs { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; scrollbar-width: none; }
+  .ftabs::-webkit-scrollbar { display: none; }
+  .ftab { flex: 0 0 auto; grid-template-columns: auto; padding: 10px 12px 12px; }
+  .ftab-txt small { display: none; }
+  .ftab-txt b { font-size: 15px; white-space: nowrap; }
+  .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .sky { height: 414px; }
+}
+@media (max-width: 760px) {
+  .wrap { padding: 0 18px; }
+  .mast .wrap { gap: 14px; }
+  .nav { gap: 16px; }
+  .nav a { font-size: 14px; }
+  .brand { font-size: 20px; }
+  .brand-mark { width: 24px; height: 24px; }
+  .sec-head .rule, .kicker-s { display: none; }
+  .sec-head h2 { white-space: normal; text-wrap: balance; line-height: 1.15; }
+  .facts div { border-right: 0; border-bottom: 1px solid var(--line); }
+  .fstage { min-height: 600px; }
+  .fslide-body { grid-template-columns: 1fr; grid-template-areas: "meta" "title" "desc" "actions"; }
+  .fslide-body .actions { justify-content: flex-start; margin-top: 8px; }
+  .ftab-num { display: none; }
+  .hero { padding-top: 40px; }
+  .sky { height: 372px; }
+  .stats div { padding: 10px 14px; }
+}
+
+.nav a { white-space: nowrap; }
+@media (max-width: 520px) {
+  .mast .wrap { gap: 10px; padding-inline: 12px; }
+  .nav a:first-child { display: none; }
+  .nav { gap: 10px; }
+  .nav a { font-size: 13px; }
+  .brand { font-size: 18px; gap: 6px; }
+  .mast-tools { gap: 5px; }
+  .lang-btn { padding-inline: 9px; }
+}
+@media (max-width: 385px) {
+  .phead h1 { font-size: clamp(30px, 10vw, 38px); }
+  .mast .wrap { gap: 8px; padding-inline: 10px; }
+  .lang-btn svg { display: none; }
+  .nav { gap: 8px; }
+  .stats div { padding-inline: 10px; }
+}
+@media (max-width: 355px) {
+  .brand-mark { display: none; }
+  .nav a { font-size: 12px; }
+  .mast .wrap { gap: 6px; }
+  .stats div { padding-inline: 8px; }
+  .stats dt { font-size: 10px; letter-spacing: .08em; }
+  .fslide-body { padding: 16px; }
+  .fcount { left: 12px; gap: 5px; }
+  .fhint { right: 12px; padding-inline: 9px; letter-spacing: .05em; font-size: 10px; }
+  .fhint .finger { display: none; }
+}

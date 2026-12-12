@@ -1,0 +1,89 @@
+/* ---------- 内页头 ---------- */
+.back {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px;
+  font-size: 13px; font-weight: 600; text-decoration: none; color: var(--paper);
+  padding: 7px 14px 7px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--btn-bg);
+  transition: border-color .2s, color .2s;
+}
+.back i { font-style: normal; transition: transform .2s; }
+.back:hover { border-color: var(--accent); color: var(--accent); }
+.back:hover i { transform: translateX(-3px); }
+.phead { padding: 56px 0 34px; }
+.crumb { color: var(--dim); margin: 0 0 22px; }
+.crumb a { text-decoration: none; color: var(--muted); }
+.crumb a:hover { color: var(--lime); }
+.crumb span { margin: 0 6px; }
+.phead h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.06; margin: 12px 0 14px; letter-spacing: -.01em; }
+.phead h1 em { color: var(--accent); }
+.phead .sub { color: var(--muted); font-size: 18px; margin: 0 0 24px; max-width: 640px; }
+.dh-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+.dh-art { border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: radial-gradient(ellipse at 50% 60%, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--ink-2) 75%); }
+.dh-art .art { display: block; width: 100%; height: auto; }
+
+/* ---------- 项目目录卡片 ---------- */
+.pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding-bottom: 20px; }
+.pcard {
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  transition: transform .25s, border-color .25s, box-shadow .25s;
+}
+.pcard:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); box-shadow: 0 24px 40px -28px var(--shadow); }
+.pcard-art { display: block; aspect-ratio: 16 / 8.2; overflow: hidden; border-bottom: 1px solid var(--line);
+  background-color: var(--ink-2);
+  background-image: radial-gradient(ellipse at 50% 70%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 65%),
+    linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+}
+.pcard-art .art { display: block; width: 100%; height: 100%; transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.pcard:hover .pcard-art .art { transform: scale(1.04); }
+.pcard-body { display: flex; flex-direction: column; flex: 1; padding: 20px 22px 22px; }
+.pcard-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pcard .date { color: var(--dim); font-size: 10.5px; }
+.pcard h3 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 12px 0 6px; line-height: 1.15; }
+.pcard .desc { color: var(--muted); font-size: 15px; margin: 0 0 18px; flex: 1; }
+
+/* ---------- 正文 ---------- */
+.prose { max-width: 760px; padding-bottom: 20px; }
+.prose h2 { font-family: var(--serif); font-weight: 400; font-size: 28px; margin: 48px 0 12px; }
+.prose p, .prose li { color: var(--prose); }
+.prose ul, .prose ol { padding-left: 1.2em; }
+.prose li { margin: 6px 0; }
+.prose li::marker { color: var(--accent); }
+.prose b { color: var(--paper); }
+.prose a { color: var(--lime); text-decoration-color: rgba(var(--lime-rgb), .45); }
+.prose code { font-family: var(--mono); font-size: .88em; background: var(--panel-2); border: 1px solid var(--line); padding: 2px 7px; border-radius: 4px; color: var(--paper); }
+
+.contact { list-style: none; padding: 0; margin: 12px 0 0; }
+.contact li { display: flex; gap: 18px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.contact li::marker { content: none; }
+.contact span { min-width: 70px; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin: 0 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.facts div { padding: 16px 20px; border-right: 1px solid var(--line); }
+.facts div:last-child { border-right: 0; }
+.facts dt { font-family: var(--mono); font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+.facts dd { margin: 4px 0 0; font-weight: 600; }
+
+.demo { margin: 30px 0 8px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; }
+.demo iframe { display: block; width: 100%; height: min(78vh, 720px); border: 0; background: #fff; }
+.demo-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--panel-2); color: var(--muted); font-size: 12px; padding: 10px 16px; font-family: var(--mono); letter-spacing: .04em; }
+.demo-bar .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 10px; box-shadow: 0 0 10px var(--accent); }
+.demo-bar a { color: var(--paper); text-decoration: none; }
+.demo-bar a:hover { color: var(--accent); }
+
+.note { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); padding: 14px 18px; color: var(--muted); font-size: 15px; margin: 24px 0; border-radius: 0 8px 8px 0; }
+
+.fig { margin: 18px 0 10px; background: #ece6d3; border-radius: 10px; padding: 18px; color: #1c2230; }
+.fig svg { display: block; width: 100%; height: auto; }
+.fig figcaption { margin-top: 12px; font-size: 14px; color: #4a5263; line-height: 1.6; }
+.muted { color: var(--muted); font-size: 15px; }
+.reading { list-style: none; padding: 0; }
+.reading li { padding: 14px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 15px; }
+.reading li a { color: var(--paper); font-weight: 600; text-decoration-color: var(--accent); }
+.reading li a:hover { color: var(--accent); }
+.reading .src { font-family: var(--mono); font-size: 11px; margin-left: 8px; color: var(--dim); }
+
+/* ---------- 页脚 ---------- */
+.foot { border-top: 1px solid var(--line); margin-top: 56px; padding: 26px 0 40px; color: var(--dim); font-size: 13px; background: var(--foot-bg); }
+.foot .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--lime); }
