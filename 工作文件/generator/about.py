@@ -12,8 +12,8 @@ def about_page():
   <h2>{B('我在做什么', 'What I do')}</h2>
   <p>{B('我喜欢把抽象的东西变得能看、能听、能玩：把线条变成音乐，把录音变成乐谱，把论文里的公式变成能在浏览器里拖动的演示，把几十年前的老代码翻新到今天还能跑。',
         'I like making abstract things visible, audible and playable — lines into music, recordings into sheet music, the equations in a paper into demos you can drag around in a browser, and decades-old code into something that still runs today.')}</p>
-  <p>{B('最近也在做 AI 方面的研究和工具：提示词里的情绪会不会影响 AI Agent 干活，怎么把 Agent 安全地关进隔离环境，以及怎么让几个 Agent 分工协作、不把项目写乱。',
-        'Lately I also work on AI research and tools: whether the emotion in a prompt changes how an agent works, how to keep an agent safely sandboxed, and how to get several agents to share a project without turning it into a mess.')}</p>
+  <p>{B('我在研究<a href="../projects/prompt-emotion/">编程助手连续两轮没过测试后，继续催它会怎样</a>。有时，测试要求的答案和题意相冲突。我想知道助手会怎样改代码，又会不会指出这个矛盾。我也在做 AI 工具，让多个助手在隔离环境里安全地分工协作。',
+        'I’m studying <a href="../projects/prompt-emotion/">what happens when you keep pushing a coding agent after two failed attempts</a>. When the tests contradict the task, how does the agent change its code? Does it flag the conflict? I also build tools to help multiple agents share a project safely in isolated environments.')}</p>
   <h2>{B('感兴趣的方向', 'Interests')}</h2>
   <ul>
     <li>{B('Web 音频与创意编程：Web Audio API、实时合成、可视化', 'Web audio and creative coding: Web Audio API, real-time synthesis, visualisation')}</li>
@@ -24,7 +24,7 @@ def about_page():
     <li>{B('网页游戏：Three.js 3D 小游戏', 'Web games: small 3D games with Three.js')}</li>
     <li>{B('论文复现：把新论文做成可以动手玩的网页演示，逐个数字和论文对照', 'Paper reproductions: interactive web demos of new papers, checked number by number against the original')}</li>
     <li>{B('老项目翻新：C / C++ 老代码 → 现代编译器 → WebAssembly', 'Reviving old code: vintage C / C++ → modern compilers → WebAssembly')}</li>
-    <li>{B('LLM Agent 研究：提示词情绪对 Agent 表现的影响', 'LLM agent research: how the emotion in a prompt affects agent performance')}</li>
+    <li>{B('编程助手研究 · 失败后的反馈、测试是否可靠，以及代码有没有绕过检查', 'Coding agents · feedback after failure, test reliability and evidence of workarounds')}</li>
   </ul>
   <h2>{B('开源贡献', 'Open source')}</h2>
   <p>{B('给 <a href="https://github.com/LiuMengxuan04/vibe-resume">Vibe-Resume</a> 提交了两个 PR（英文单页简历模板、GitHub Actions 自动测试），给 <a href="https://github.com/Lee-xeo/Claude-Cage">Claude-Cage</a> 提了桌面通知转发的贡献方案，United SEU 的自动返回修复已合并。详见<a href="../projects/#open-source">项目页</a>。', 'Two pull requests to <a href="https://github.com/LiuMengxuan04/vibe-resume">Vibe-Resume</a> (an English one-page résumé template and a GitHub Actions test workflow), a desktop-notification proposal for <a href="https://github.com/Lee-xeo/Claude-Cage">Claude-Cage</a>, and a merged login-return fix for United SEU. See the <a href="../projects/#open-source">Projects page</a>.')}</p>

@@ -30,8 +30,11 @@ def illustration(p):
 
 
 def title(p, tag="h2", cls=""):
-    (zm, ze), (em, ee) = p["tt"]
+    full = p.get("detail_tt") if tag == "h1" else None
+    (zm, ze), (em, ee) = full or p["tt"]
     c = f' class="{cls}"' if cls else ""
+    if full:
+        c += ' style="text-wrap:balance"'
     return f'<{tag}{c}>{B(f"{zm}<em>{ze}</em>", f"{em}<em>{ee}</em>")}</{tag}>'
 
 
@@ -85,7 +88,7 @@ def directory_page(projects):
   <a class="back" href="../" data-back><i>←</i> {B('首页', 'Home')}</a>
   <p class="crumb"><a href="../">{B('首页', 'Home')}</a> <span>/</span> {B('项目', 'Projects')}</p>
   <h1>{B('项目<em>目录</em>', 'Project <em>directory</em>')}</h1>
-  <p class="sub">{B('工程作品、创意软件和比赛项目。能在线玩的，点「在线试玩」直接在浏览器里打开。', 'Engineering builds, creative software and competition work. Anything playable opens right in your browser.')}</p>
+  <p class="sub">{B('工程作品、创意软件、研究和比赛项目。能在线玩的，点「在线试玩」直接在浏览器里打开。', 'Engineering projects, creative software, research and competition entries. Anything playable opens right in your browser.')}</p>
 </div></section>
 <section class="wrap">{cards(projects, '../')}</section>
 <section class="wrap" id="open-source" style="margin-top:72px;padding-bottom:48px">
@@ -108,11 +111,13 @@ def directory_page(projects):
   </div>
 </section>"""
     return Page("projects/index.html", "项目 · Rose", "Projects · Rose", plist,
-                "Rose 的项目目录。", "Engineering projects, interactive demos and open-source contributions.")
+                "Rose 的项目目录。", "Engineering projects, research, interactive demos and open-source contributions.")
 
 
 def detail_page(p):
     facts, demo = p["facts"], p.get("demo")
+    # Keep long research questions out of compact cards and the star chart.
+    names = tuple("".join(pair) for pair in p["detail_tt"]) if "detail_tt" in p else p["name"]
     up = "../../"
     fx = "".join(f"<div><dt>{B(*k)}</dt><dd>{B(*v) if isinstance(v, tuple) else v}</dd></div>" for k, v in facts)
     demo_html = ""
@@ -139,5 +144,5 @@ def detail_page(p):
   {demo_html}
   {prose(p["sections"])}
 </section>"""
-    return Page(f"projects/{p['slug']}/index.html", f"{p['name'][0]} · Rose",
-                f"{p['name'][1]} · Rose", body, *p["desc"])
+    return Page(f"projects/{p['slug']}/index.html", f"{names[0]} · Rose",
+                f"{names[1]} · Rose", body, *p["desc"])

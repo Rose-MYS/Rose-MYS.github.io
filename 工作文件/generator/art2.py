@@ -250,34 +250,52 @@ def _mobius():
 {strip}""", "MöbiuString string art")
 
 
-# ---------- 提示词情绪实验：几个带情绪的对话气泡流向一个 Agent，右边是对比柱状图 ----------
-def _emotion():
-    bubbles = [(70, 70, "#a6e3a1", "加油！", "You got this!"), (60, 140, "#ef8a6f", "快点！！", "Hurry up!!"),
-               (80, 210, "#7ea6f6", "别担心～", "No worries~"), (66, 276, "#8d96aa", "请完成任务。", "Please do the task.")]
-    out = []
-    for x, y, col, zh, en in bubbles:
-        out.append(f'<g transform="translate({x} {y})"><rect width="128" height="40" rx="12" fill="#141925" stroke="{col}" stroke-width="2"/>'
-                   f'<path d="M110 40 l10 10 l-2 -10z" fill="{col}"/>'
-                   f'<text x="14" y="25" font-size="13" fill="{col}" class="zh">{zh}</text><text x="14" y="25" font-size="12" fill="{col}" class="en">{en}</text></g>'
-                   f'<path d="M{x + 132} {y + 22} C{x + 170} {y + 22} 230 180 262 180" fill="none" stroke="{col}" stroke-width="1.6" stroke-dasharray="3 5" opacity=".6"/>')
-    agent = ('<g transform="translate(300 180)"><circle r="44" fill="#141925" stroke="var(--accent)" stroke-width="3"/>'
-             '<rect x="-24" y="-16" width="48" height="34" rx="9" fill="#1d2433"/>'
-             '<circle cx="-10" cy="0" r="5" fill="var(--accent)"/><circle cx="10" cy="0" r="5" fill="var(--accent)"/>'
-             '<path d="M0 -16 V-28" stroke="var(--accent)" stroke-width="3"/><circle cy="-31" r="4" fill="var(--accent)"/></g>')
-    bars = []
-    vals = [.96, .955, .962, .958]
-    for i, (v, col) in enumerate(zip(vals, ["#a6e3a1", "#ef8a6f", "#7ea6f6", "#8d96aa"])):
-        h = 120 * v
-        bars.append(f'<rect x="{410 + i * 36}" y="{_f(262 - h)}" width="24" height="{_f(h)}" rx="4" fill="{col}" '
-                    f'style="transform:scaleY(calc(.2 + var(--phase,0) * .8));transform-box:fill-box;transform-origin:bottom"/>')
+# A shared first push, then two feedback policies. Lines show the design, not results.
+def _pressure():
+    mint, amber, coral = "#84dcc7", "#f2b880", "#ef8a6f"
+
+    def label(x, y, zh, en, color="#edf1f7", size=23):
+        return (f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" text-anchor="middle" font-weight="600">'
+                f'<tspan class="zh">{zh}</tspan><tspan class="en">{en}</tspan></text>')
+
+    def miss(x, y, zh, en):
+        return (f'<g transform="translate({x} {y})"><circle r="15" fill="{coral}" fill-opacity=".14" stroke="{coral}" stroke-width="2"/>'
+                f'<path d="M-5 -5 5 5M-5 5 5 -5" stroke="{coral}" stroke-width="3.5" stroke-linecap="round"/>'
+                f'{label(104, 8, zh, en)}</g>')
+
+    def message(x, y, push):
+        color = amber if push else mint
+        icon = ('<path d="M25 18v10 M25 36v.5" stroke-width="4"/>' if push else
+                '<path d="M17 20h17 M17 27h17 M17 34h10" stroke-width="3"/>')
+        zh, en = ("意见 + 催促", "Feedback + push") if push else ("只转达意见", "Feedback only")
+        return (f'<g transform="translate({x} {y})">'
+                f'<path d="M12 0H218Q230 0 230 12V44Q230 56 218 56H37L20 65V56H12Q0 56 0 44V12Q0 0 12 0Z" '
+                f'fill="{color}" fill-opacity=".09" stroke="{color}" stroke-width="2"/>'
+                f'<g stroke="{color}" stroke-linecap="round">{icon}</g>'
+                f'{label(127, 36, zh, en, color, 22)}</g>')
+
+    branches = []
+    for x, color in ((165, mint), (435, amber)):
+        path = f"M300 175V183Q300 201 {300 + (20 if x > 300 else -20)} 201H{x + (20 if x < 300 else -20)}Q{x} 201 {x} 221V234"
+        branches.append(f'<path d="{path}" stroke="{color}" opacity=".5"/>'
+                        f'<path d="{path}" stroke="{color}" pathLength="100" stroke-dasharray="13 87" '
+                        f'style="stroke-dashoffset:calc(-87 * var(--phase, .5))"/>'
+                        f'<path d="M{x-6} 228l6 7 6 -7" stroke="{color}"/>')
     return _svg(f"""{_SHADOW}
-{''.join(out)}
-{agent}
-{_panel(392, 96, 166, 196, fill="#10141e")}
-<text x="406" y="118" font-family="{MONO}" font-size="9.5" fill="#8d96aa">ACCURACY · GSM8K</text>
-<path d="M404 142 H548" stroke="#e9ecf3" stroke-width="1" stroke-dasharray="3 4" opacity=".4"/>
-{''.join(bars)}
-<text x="406" y="282" font-family="{MONO}" font-size="9.5" fill="#e9ecf3">≈ 96% · n.s.</text>""", "Prompt emotion and agents")
+{_panel(22, 15, 556, 330, fill="#101622", stroke="#36435a", rx=22)}
+{miss(78, 65, "第 1 轮没过", "Try 1 failed")}
+<g fill="none" stroke="#8898b4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+<path d="M267 65h34m-7 -7 7 7 -7 7 M435 94V100Q435 113 422 113H316Q300 113 300 126"/>
+{''.join(branches)}
+</g>
+{message(320, 37, True)}
+{_panel(173, 126, 254, 51, fill="#1d2739", stroke="#46546a", rx=25)}
+{miss(212, 151, "第 2 轮仍没过", "Try 2 failed")}
+{message(50, 244, False)}
+{message(320, 244, True)}
+{label(300, 331, "第 3 至 6 轮", "Rounds 3–6", "#b0bed2", 19)}""",
+                "Both groups get a push after the first miss. After the second, only one keeps getting pushed.",
+                "第一次没过都催一次。第二次没过后，一组只转达意见，另一组继续催。")
 
 
 # ---------- United SEU：浏览器窗口里的校园网站目录卡片，外加一枚“自动返回”的扩展图标 ----------
@@ -309,5 +327,5 @@ def _unitedseu():
 ART2 = {
     "crobots": _crobots(), "scriptbots": _scriptbots(), "stable-fluids": _fluids(),
     "sandpile": _sandpile(), "bspline": _bspline(), "mobiustring": _mobius(),
-    "prompt-emotion": _emotion(), "united-seu": _unitedseu(),
+    "prompt-emotion": _pressure(), "united-seu": _unitedseu(),
 }

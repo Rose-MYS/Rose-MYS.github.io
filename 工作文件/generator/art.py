@@ -3,8 +3,9 @@
 _SHADOW = '<ellipse cx="300" cy="318" rx="230" ry="26" fill="#000" opacity=".28"/>'
 
 
-def _svg(inner, label):
-    return (f'<svg class="art" viewBox="0 0 600 360" role="img" aria-label="{label}" '
+def _svg(inner, label, label_zh=None):
+    localized = f' data-label-zh="{label_zh}"' if label_zh else ""
+    return (f'<svg class="art" viewBox="0 0 600 360" role="img" aria-label="{label}"{localized} '
             f'xmlns="http://www.w3.org/2000/svg">{inner}</svg>')
 
 
