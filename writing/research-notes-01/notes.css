@@ -1,0 +1,30 @@
+/* This article is self-contained so the rest of the site needs no new assets. */
+.run-counts, .rnote {
+  max-width: 760px;
+  min-width: 0;
+  margin: 1.8rem auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem clamp(.75rem, 3vw, 1.5rem);
+  background: var(--panel);
+  color: var(--prose);
+}
+.rnote summary { cursor: pointer; color: var(--paper); font-weight: 600; }
+.rnote summary::marker { color: var(--lime); }
+.run-counts legend { padding: 0 .45em; font-weight: 600; color: var(--paper); }
+.run-counts input { accent-color: var(--lime); margin: 0 .4em 0 0; }
+.run-counts label { display: inline-block; cursor: pointer; padding: .45em .8em .45em 0; }
+.run-counts input:checked + label { color: var(--paper); font-weight: 600; }
+.run-counts input:focus-visible + label { outline: 2px solid var(--lime); outline-offset: 3px; }
+.run-counts table { width: 100%; border-spacing: 0 .65rem; font-variant-numeric: tabular-nums; }
+.run-counts th { width: 5em; text-align: left; font-weight: 500; }
+.run-counts td:last-child { width: 4.2em; text-align: right; font-weight: 600; }
+.run-counts svg { display: block; width: 100%; height: auto; max-width: 324px; margin: auto; }
+.run-counts path { stroke-dasharray: 0 20; stroke-linecap: round; }
+#pct:checked ~ table .runs, #runs:checked ~ table .pct { display: none; }
+.run-counts small { display: block; color: var(--muted); line-height: 1.55; }
+@media (max-width: 480px) {
+  .run-counts { font-size: 14px; }
+  .run-counts th { width: 4.4em; }
+  .run-counts td:last-child { width: 3.9em; }
+}

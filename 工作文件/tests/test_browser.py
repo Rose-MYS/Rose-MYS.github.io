@@ -74,6 +74,24 @@ class BrowserTests(unittest.TestCase):
         page.mouse.dblclick(*xy)
         page.wait_for_url(BASE + "projects/shapesound/")
 
+    def test_research_project_uses_full_question_and_bilingual_diagram(self):
+        page = self.open_page(390)
+        page.goto(BASE + "about/")
+        page.locator('a[href="../projects/prompt-emotion/"]:visible').click()
+        page.wait_for_url(BASE + "projects/prompt-emotion/")
+        diagram = page.locator(".dh-art svg")
+        for lang in ("en", "zh"):
+            if lang == "zh":
+                page.locator(".lang-btn").click()
+            heading = page.locator("h1 ." + lang).inner_text()
+            self.assertEqual(page.title(), heading + " · Rose")
+            self.assertNotEqual(heading, page.locator(".crumb > ." + lang).last.inner_text())
+            self.assertEqual(diagram.get_attribute("aria-label"), diagram.get_attribute("data-label-" + lang))
+            self.assertEqual(diagram.locator("tspan." + lang + ":visible").count(), 6)
+            other = "en" if lang == "zh" else "zh"
+            self.assertEqual(diagram.locator("tspan." + other + ":visible").count(), 0)
+            self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     def test_preferences_and_writing_navigation(self):
         page = self.open_page()
         page.locator(".lang-btn").click()

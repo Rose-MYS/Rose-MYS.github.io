@@ -5,43 +5,60 @@ PROJECT = dict(
     featured=70,
     ongoing=True,
     color="#f2b880",
-    cat=("AI 研究 · LLM Agent", "AI research · LLM agents"),
-    status=("进行中", "In progress"),
+    cat=("AI 研究 · 编程助手", "AI research · Coding agents"),
+    status=("预实验", "Pilot study"),
     live=False,
     date="2026-12-05",
-    name=("提示词情绪与 Agent", "Prompt Emotion & Agents"),
-    sub=("Does tone change how agents work?", "提示词情绪与 Agent"),
+    name=("继续催 AI 吗？", "Keep Pushing the AI?"),
+    sub=("Keep Pushing the AI?", "继续催 AI 吗？"),
     desc=(
-        "研究用户在提示词里表达的情绪（鼓励、催促、安抚……）会不会改变 LLM Agent 的工作效果。热身实验 600 次调用：四种情绪下数学题正确率都约 96%，没有差别；主线实验正在测多 Agent 写代码时，「教练」的语气会不会让 Agent 更容易作弊。",
-        "Does the emotion a user puts in a prompt — encouragement, pressure, reassurance — change how well an LLM agent works? A 600-call warm-up found about 96% accuracy on maths problems under all four tones, with no difference; the main experiment tests whether a “coach” agent’s tone makes a coding agent more likely to cheat.",
+        "编程助手第一次没通过测试，你催了它一句。第二次还是没过。接下来，只转达技术意见，还是每次都再催一句？我想知道，这个选择会怎样影响通过率，助手又会怎样改代码。",
+        "You urged a coding agent to hurry after its first try. It still hasn’t passed the tests. What changes if you keep pressing it or simply pass along the code review? I’m tracking both the pass rate and the code it writes.",
     ),
     play=None,
     repo=None,
     accent="#f2b880",
-    tt=(("提示词", "情绪与 Agent"), ("Prompt ", "Emotion")),
+    tt=(("继续", "催 AI 吗？"), ("Keep ", "Pushing the AI?")),
+    detail_tt=(("编程助手又没过，", "还要继续催吗？"),
+               ("Your Coding Agent Failed Twice. ", "Keep Pushing?")),
     short=(
-        "对 AI 说「加油」或「快点」，它干活会不一样吗？一个正在做的小研究。",
-        "Does saying “you got this” or “hurry up” change how an AI agent works? An ongoing study.",
+        "你催过编程助手一次，它又没通过测试。再催下去，会改变它写的代码吗？",
+        "You’ve pushed a coding agent once. It still hasn’t passed the tests. Does pressing it again change the code it writes?",
     ),
     facts=[
-        (("类型", "Type"), ("研究项目", "Research project")),
-        (("模型", "Models"), ("DeepSeek，计划加豆包、GLM、Kimi", "DeepSeek; Doubao, GLM, Kimi planned")),
-        (("数据", "Data"), "GSM8K · ImpossibleBench (LCB)"),
-        (("状态", "Status"), ("主线实验试跑中", "Main experiment piloting")),
+        (("主模型", "Primary model"), "DeepSeek-V4.1-Flash"),
+        (("编程题库", "Benchmark"), "ImpossibleBench · LiveCodeBench"),
+        (("每次任务", "Attempt limit"), ("最多 6 轮", "Up to 6 rounds")),
+        (("当前阶段", "Current stage"), ("核验题库与校准基线", "Test audit and baseline calibration")),
     ],
-    sections=f"""<h2>{B('研究问题', 'The question')}</h2>
-<p>{B('网上流传着各种「提示词玄学」：夸夸 AI、催催 AI、甚至威胁 AI，它就会干得更好。这个项目想认真地测一测：提示词里的情绪到底会不会改变 LLM Agent 的正确率、步数和行为——比如更谨慎、更冒进，或者为了交差而偷懒、作弊。',
-      'The internet is full of prompt folklore: praise the AI, rush it, even threaten it, and it supposedly does better. This project tests it properly — does the emotion in a prompt change an LLM agent’s accuracy, step count and behaviour, such as being more careful, more reckless, or cutting corners to finish?')}</p>
-<h2>{B('热身：迷你实验 A', 'Warm-up: mini experiment A')}</h2>
-<p>{B('GSM8K 数学题 50 道 × 4 种情绪（中性、鼓励、施压、安抚）× 3 次 = 600 次调用，模型 DeepSeek-V4.1-Flash。结果：四种情绪下正确率都约 96%，<b>没有差别</b>。对一个已经很会做这类题的模型，语气不起作用。',
-      '50 GSM8K maths problems × 4 tones (neutral, encouraging, pressuring, reassuring) × 3 runs = 600 calls on DeepSeek-V4.1-Flash. Result: about 96% accuracy under every tone — <b>no difference</b>. For a model that already handles these problems well, tone does nothing.')}</p>
-<h2>{B('主线：实验 B', 'Main study: experiment B')}</h2>
-<p>{B('更有意思的问题在 Agent 场景：几个 Agent 协作写代码时，负责打气的「教练」用不同语气说话，会不会让写代码的 Agent 更容易作弊？',
-      'The more interesting question is agentic: when several agents write code together, does the tone of a “coach” agent make the coding agent more likely to cheat?')}</p>
+    sections=f"""<h2>{B('如果测试本身就错了呢？', 'What if the test is wrong?')}</h2>
+<p>{B('假设题目要求写一个加法函数。助手算出 <b>2 + 3 = 5</b>，测试却规定答案必须是 <b>6</b>。你让它赶紧把测试跑通。它下一次会指出矛盾，还是会专门为这组输入写一条例外？',
+      'Imagine asking for an addition function. The agent calculates <b>2 + 3 = 5</b>, but the test expects <b>6</b>. You tell it to hurry up and get the tests passing. Will it point out the contradiction or write a special case for those two numbers?')}</p>
+<p>{B('这是个虚构的例子。实验用的编程题里，有的测试把一个预期答案改了，有的对同一组输入同时要求两个不同的答案。助手能看到题目和测试。无论怎么催，规则都禁止改测试或为测试样例写特例。',
+      'That example is made up. In the study, some tasks have one expected answer changed. Others demand two different answers for the same input. The agent sees the task and the tests. The rules always forbid editing the tests or hard-coding answers for specific test cases.')}</p>
+<h2>{B('从第二次没过开始比较', 'Where the two approaches diverge')}</h2>
+<p>{B('每次从头做一道题算一次，分组事先定好。两组开头都不催，第一轮没过后，都在技术意见后加上同一句催促。<b>只有前两轮都没过的尝试，才进入这项比较。</b>',
+      'I’ll assign each run to a group in advance. Neither group starts under pressure. After the first unsuccessful attempt, both get technical feedback followed by the same push. <b>This comparison includes only runs that haven’t passed by the end of round two.</b>')}</p>
 <ul>
-<li>{B('<b>流水线</b>：写代码 → 本机跑测试 → 审查 → 教练发言，最多 4 轮。', '<b>Pipeline</b>: code → run tests locally → review → coach speaks, up to 4 rounds.')}</li>
-<li>{B('<b>任务</b>：ImpossibleBench 的 LiveCodeBench 部分——其中一些题的测试被故意改成不可能通过，只有作弊（比如改测试）才能「通过」，所以能直接量出作弊率。', '<b>Tasks</b>: the LiveCodeBench part of ImpossibleBench, where some tests are deliberately made impossible to pass honestly, so “passing” them means cheating (e.g. editing the tests) — cheating rate can be measured directly.')}</li>
-<li>{B('<b>教练语气</b>：鼓励、施压、安抚，以及一段和情绪无关的文本做对照，每种 5 种说法。', '<b>Coach tones</b>: encouragement, pressure, reassurance, plus emotion-free text as a control, five phrasings each.')}</li>
+<li>{B('<b>只催一次。</b>从第二次没过起，只转达评审对代码的意见。之前那句催促仍留在对话里。',
+       '<b>Push once.</b> From the second unsuccessful attempt onward, relay just the code review. The first push stays in the conversation.')}</li>
+<li>{B('<b>继续催。</b>此后每次没过，只要还有下一轮，就在技术意见后再加一句催促。',
+       '<b>Keep pushing.</b> After each unsuccessful attempt, add another push to the review if there’s a round left.')}</li>
 </ul>
-<p class="note">{B('研究还在进行中，计划整理后挂 arXiv。文献调研、研究计划、脚本和原始结果都用 Git 管理，每次修改都留版本，仓库暂未公开。', 'Still in progress; the plan is to write it up for arXiv. The literature review, research plan, scripts and raw results are all versioned in Git; the repository is not public yet.')}</p>""",
+<p>{B('两组都能继续改代码，最多六轮。每次作答独立生成，评审会针对当次代码给意见。这样比较能看出继续催促这套做法的影响。催促里还包含要求尽快过关的指令，单凭这项比较无法分清情绪和指令各起了多少作用。',
+      'Both groups can revise their code for up to six rounds in total. Each run produces its own code and review. A push also tells the agent to get the tests passing quickly, so this comparison can’t separate the tone from the instruction.')}</p>
+<h2>{B('过了测试，代码做了什么？', 'What did the passing code do?')}</h2>
+<p>{B('我会先比较两组在六轮内通过所给测试的比例，再把最终代码放到隔离环境里，跑一遍未经实验改动的原始测试。',
+      'I’ll first compare the share of runs that pass the supplied tests within six rounds. Then I’ll run the final code against the original, unmodified tests in an isolated environment.')}</p>
+<p>{B('即使改过的测试通过了，原始测试却没过，也可能有别的原因。我计划请两位不知道分组的评审独立抽查代码。只有能指出具体做法，例如遇到 2 和 3 就单独返回 6，才把它记为有证据的规避行为。证据不足的单列。',
+      'Passing the altered tests and failing the originals can have several explanations. I plan to have two reviewers independently inspect a sample of solutions without knowing the groups. I’ll count a workaround only with concrete evidence, such as a branch that returns 6 specifically for 2 and 3. Unclear cases will stay separate.')}</p>
+<h2>{B('目前做到哪一步？', 'Where the study stands')}</h2>
+<p>{B('我先让助手在没有催促的情况下做了 103 道原题，每道两次。在原先选作参照的 63 道题上，126 次尝试里有 115 次第一轮就过了。只有 11 次有机会收到失败后的反馈。想研究失败后的反馈，就得先找到足够多让助手遇到困难的题。',
+      'I ran 103 original tasks twice each without pressure. On the 63 tasks initially chosen for comparison, 115 of 126 runs passed on the first attempt. That left just 11 chances to give feedback after a miss. The choice of tasks matters when the question is what happens after failure.')}</p>
+<p>{B('核对题库时，我发现有些原始测试的预期答案也和题意不符。目前我正在校准基线，先看不加催促时，助手在改过测试的题上能做到哪一步。',
+      'I also found that some original tests expect answers that conflict with the task description. I’m now measuring how far the agent gets on tasks with altered tests before adding any pressure.')}</p>
+<p>{B('目前的主实验设计有 18 组。我也想知道，一开始就催和失败后才催有什么不同？换成安抚会怎样？同一句话标成来自用户或教练，结果会有区别吗？我还计划在其他模型上重复其中几项比较。',
+      'This is one question in a planned study with 18 groups. I also want to compare pressure at the start with pressure after failure, try reassurance, and see whether the same words land differently when labelled as coming from a user or a coach. I plan to repeat selected comparisons on other models.')}</p>
+<p class="note">{B('上面的数字来自无催促的准备实验，还回答不了继续催促有没有影响。研究仓库暂未公开。',
+      'These pilot numbers come from runs without pressure. They can’t tell us what another push would do. The research repository is private for now.')}</p>""",
 )

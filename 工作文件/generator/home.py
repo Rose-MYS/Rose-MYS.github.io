@@ -56,8 +56,8 @@ def home_page(projects):
     <div class="hero-inner">
       <p class="kicker"><i></i>{B('项目笔记本 · 2026', 'Project notebook · 2026')}</p>
       <h1>{B('你好，我是 <em>Rose</em>。', 'Hi, I’m <em>Rose</em>.')}</h1>
-      <p class="lede">{B('东南大学计算机专业大一学生。我做能玩的东西：网页乐器、3D 小游戏，也把几十年前的老程序翻新进浏览器；我复现刚出的论文，研究提示词里的情绪会不会影响 AI Agent，也写让 AI 更好用、更安全的工具。这里收着我做过和正在做的东西。',
-                       'A first-year CS student at Southeast University. I build things you can play with — web instruments, 3D games, decades-old programs revived for the browser. I reproduce brand-new papers, study whether the emotion in a prompt changes how AI agents work, and write tools that make AI safer and easier to use. This is where I keep what I build.')}</p>
+      <p class="lede">{B('东南大学计算机专业大一学生。我做能玩的网页乐器和 3D 小游戏，也把几十年前的老程序搬进浏览器。我复现新论文，写让 AI 更好用、更安全的工具。最近我在研究编程助手连续两轮没通过测试后，会怎样回应一再的催促。',
+                       'I’m a first-year CS student at Southeast University. I build web instruments and 3D games, revive old software for the browser, reproduce papers and make AI tools safer to use. Lately I’ve been asking what happens when you keep pushing a coding agent after two failed attempts.')}</p>
       <div class="hero-cta"><a class="btn solid" href="#work">{B('看看项目', 'See my work')} <i>↓</i></a><a class="btn" href="{GH}">GitHub <i>↗</i></a></div>
       <dl class="stats">
         <div><dt>{B('项目', 'Projects')}</dt><dd>{len(projects):02d}</dd></div>
@@ -117,7 +117,7 @@ def home_page(projects):
 </section>"""
     return Page(
         "index.html", "Rose · 个人主页", "Rose · Personal site", home,
-        "Rose 的个人主页：网页乐器、小游戏、老项目翻新、论文复现、AI Agent 研究与工具。",
-        "Web instruments, games, revived software, paper reproductions and experiments with AI agents.",
+        "Rose 的网页乐器、小游戏、老项目翻新、论文复现与 AI 工具。最近在研究编程助手如何回应反复催促。",
+        "Web instruments, games, revived software, paper reproductions and research on coding agents under pressure.",
         body_cls="is-home",
     )
