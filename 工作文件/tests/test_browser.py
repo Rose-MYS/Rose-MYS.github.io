@@ -313,7 +313,7 @@ class BrowserTests(unittest.TestCase):
 
     def test_every_page_fits_narrow_screens(self):
         page = self.open_page(320)
-        files = [ROOT / "index.html", *(ROOT / "about").rglob("index.html"),
+        files = [ROOT / "index.html", ROOT / "open-source/index.html", *(ROOT / "about").rglob("index.html"),
                  *(ROOT / "projects").rglob("index.html"), *(ROOT / "writing").rglob("index.html")]
         for file in files:
             if file.parent.name == "play":
@@ -325,6 +325,58 @@ class BrowserTests(unittest.TestCase):
                     self.assertEqual(page.locator("html").get_attribute("data-lang"), lang)
                     self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 320)
                     page.locator(".lang-btn").evaluate("button => button.click()")
+
+    def test_community_map_and_repository_filter(self):
+        page = self.open_page(390)
+        page.locator('[data-map="community"]').click()
+        chart = page.locator("#sky canvas")
+        chart.focus()
+        chart.press(" ")
+        self.assertIn("apache/dolphinscheduler", page.locator("#sky-status").text_content())
+        chart.press("Enter")
+        page.wait_for_url("**/open-source/?repo=*#timeline")
+        self.assertEqual(page.locator("#repository").input_value(), "apache/dolphinscheduler")
+        self.assertEqual(page.locator('#timeline li:visible:not([data-repo="apache/dolphinscheduler"])').count(), 0)
+        page.locator('[data-filter="merged"]').click()
+        self.assertGreaterEqual(page.locator("#timeline li:visible").count(), 3)
+        self.assertEqual(page.locator('#timeline li:visible:not([data-state="merged"])').count(), 0)
+        page.locator("#scope").select_option("team")
+        self.assertTrue(page.locator(".no-results").is_visible())
+        page.locator(".no-results button").click()
+        page.locator('[data-filter="issue"]').click()
+        self.assertGreater(page.locator("#timeline li:visible").count(), 0)
+        self.assertEqual(page.locator('#timeline li:visible:not([data-kind="issue"])').count(), 0)
+        page.locator(".lang-btn").click()
+        self.assertIn("全部仓库", page.locator("#repository").text_content())
+
+    def test_switch_back_to_project_chart_with_touch(self):
+        page = self.open_page(365)
+        page.locator('[data-map="community"]').tap()
+        canvas = page.locator("#sky canvas")
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        page.touchscreen.tap(box["x"] + .15*box["width"], box["y"] + .28*box["height"])
+        page.locator('[data-map="projects"]').tap()
+        xy = self.star(page)
+        page.touchscreen.tap(*xy)
+        page.touchscreen.tap(*xy)
+        page.wait_for_url(BASE + "projects/shapesound/")
+
+    def test_open_source_calendar_and_details(self):
+        page = self.open_page(1366, False)
+        page.locator(".highlight").first.click()
+        page.wait_for_url(BASE + "open-source/#dolphinscheduler")
+        self.assertTrue(page.locator("#dolphinscheduler details[open]").is_visible())
+        self.assertEqual(page.locator(".day").count(), 365)
+        last = page.locator(".day").last
+        last.focus()
+        last.press("ArrowLeft")
+        self.assertIn(page.locator(".day").nth(-8).get_attribute("data-date"),
+                      page.locator(".legend output").inner_text())
+        page.locator(".day:focus").press("Home")
+        self.assertTrue(page.locator(".day").first.evaluate("e => e === document.activeElement"))
+        page.locator(".lang-btn").click()
+        self.assertIn("次贡献", page.locator(".legend output").inner_text())
 
     def test_star_chart_pauses_offscreen_and_resumes(self):
         page = self.open_page(motion="no-preference", init="""

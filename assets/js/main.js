@@ -19,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
   initPreferences();
   initStarfield();
   initConstellation();
+  initActivity();
   initFeature();
   initScrollArt();
   initTraining();

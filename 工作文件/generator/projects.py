@@ -5,9 +5,18 @@ from runpy import run_path
 
 from art import ART
 from art2 import ART2
+from covers import ecosystem, ensemble, melon, turbine, university, usage
+from scenes import castle, current, dress, notebook, runner, scanner, vinyl
 from layout import B, CONTENT, Page, prose
 
-ILLUSTRATIONS = {**ART, **ART2}
+ORIGINALS = {**ART, **ART2}
+ILLUSTRATIONS = {
+    **ORIGINALS, **dress(ORIGINALS),
+    "gesture-conductor": ensemble(), "qq-bot": melon(), "scriptbots": ecosystem(),
+    "starter-generator": turbine(), "united-seu": university(), "usage-dashboard": usage(),
+    "claude-fortress": castle(), "shapesound": notebook(), "run-haoge-run": runner(),
+    "crobots": scanner(), "stable-fluids": current(), "auto-transcription": vinyl(),
+}
 
 
 def load_projects():
@@ -62,7 +71,8 @@ def actions(p, up, detail_link=True):
     if detail_link:
         acts.append(f'<a class="btn" href="{up}projects/{p["slug"]}/">{B("项目介绍", "Details")} <i>→</i></a>')
     if p["repo"]:
-        acts.append(f'<a class="btn" href="{p["repo"]}">GitHub <i>↗</i></a>')
+        stars = f' · ★ {p["stars"]}' if p.get("stars") else ""
+        acts.append(f'<a class="btn" href="{p["repo"]}">GitHub <i>↗</i>{stars}</a>')
     return '<div class="actions">' + "".join(acts) + "</div>"
 
 
@@ -89,11 +99,16 @@ def directory_page(projects):
   <p class="crumb"><a href="../">{B('首页', 'Home')}</a> <span>/</span> {B('项目', 'Projects')}</p>
   <h1>{B('项目<em>目录</em>', 'Project <em>directory</em>')}</h1>
   <p class="sub">{B('工程作品、创意软件、研究和比赛项目。能在线玩的，点「在线试玩」直接在浏览器里打开。', 'Engineering projects, creative software, research and competition entries. Anything playable opens right in your browser.')}</p>
+  <dl class="stats">
+    <div><dt>{B("项目", "Projects")}</dt><dd>{len(projects):02d}</dd></div>
+    <div><dt>{B("可在线玩", "Playable")}</dt><dd>{sum(bool(p["play"]) for p in projects):02d}</dd></div>
+    <div><dt>{B("进行中", "In progress")}</dt><dd>{sum(bool(p.get("ongoing")) for p in projects):02d}</dd></div>
+  </dl>
 </div></section>
 <section class="wrap">{cards(projects, '../')}</section>
 <section class="wrap" id="open-source" style="margin-top:72px;padding-bottom:48px">
-  <div class="sec-head"><h2>{B('开源<em>贡献</em>', 'Open-source <em>contributions</em>')}</h2><span class="rule"></span><span class="kicker-s">03 {B('个项目', 'projects')}</span></div>
-  <div class="prose">
+  <div class="sec-head"><h2>{B('开源<em>贡献</em>', 'Open-source <em>contributions</em>')}</h2><span class="rule"></span><a class="more" href="../open-source/">{B('查看完整记录','All activity')} →</a></div>
+  <details><summary>{B("早期协作记录", "Early collaborations")}</summary><div class="prose">
     <p>{B('给别人的开源项目提交的代码。', 'Code I’ve contributed to other people’s open-source projects.')}</p>
     <p><b><a href="https://github.com/LiuMengxuan04/vibe-resume">Vibe-Resume</a></b> {B('— 面向 AI 协作的开源简历工作流：HTML/CSS 简历、实时预览、导出 PDF（GitHub 700+ ★）', '— an open-source, AI-friendly résumé workflow: HTML/CSS résumés, live preview and PDF export (700+ ★ on GitHub)')}</p>
     <ul>
@@ -108,7 +123,7 @@ def directory_page(projects):
     <ul>
       <li>PR #2 · {B('学校已经登录时，从门户首页 /index.html#/ 也能自动返回（已合并）', 'Return automatically from the portal home at /index.html#/ when you’re already logged in (merged)')}</li>
     </ul>
-  </div>
+  </div></details>
 </section>"""
     return Page("projects/index.html", "项目 · Rose", "Projects · Rose", plist,
                 "Rose 的项目目录。", "Engineering projects, research, interactive demos and open-source contributions.")

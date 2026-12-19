@@ -140,7 +140,7 @@ def _sandpile():
     g = _sandpile_grid(n)
     s = 6.2
     x0, y0 = 300 - n * s / 2, 180 - n * s / 2 - 4
-    cols = {1: "#3b4f7a", 2: "#f0d36b", 3: "#ef8a6f"}
+    cols = {1: "#427aab", 2: "#ffdc82", 3: "#ea7446"}
     paths = {k: [] for k in cols}
     for i in range(n):
         for j in range(n):
@@ -148,16 +148,21 @@ def _sandpile():
             if v in cols:
                 paths[v].append(f"M{_f(x0 + j * s)} {_f(y0 + i * s)}h{s}v{s}h-{s}z")
     body = "".join(f'<path d="{"".join(p)}" fill="{cols[k]}"/>' for k, p in paths.items())
-    # 右边：两条剖面——泊松（低）和蒙日-安培（高）对比
-    return _svg(f"""{_SHADOW}
-{_panel(x0 - 14, y0 - 14, n * s + 28, n * s + 28, fill="#0f131c")}
-<g style="transform-origin:300px 176px;transform:scale(calc(.82 + var(--phase,0) * .18))">{body}</g>
-{_panel(470, 96, 104, 150, fill="#10141e")}
+    grains = ''.join(f'<path d="M-4 0L0-3L5 0L0 4Z" fill="#ffe2a1" transform="translate({300+11*math.cos(i*3):.1f} {i*12})"/>' for i in range(13))
+    return _svg(f"""<defs><pattern id="sand-glass" width="12.4" height="12.4" patternUnits="userSpaceOnUse">
+<path d="M0 0H12.4V12.4H0Z" stroke="#98bde2" stroke-width="1" opacity=".4" fill="none"/></pattern></defs>
+<g transform="translate(282 179) scale(1.09 .57) rotate(45) translate(-300 -176)">
+<rect x="151" y="40" width="306" height="306" rx="14" fill="#171123" stroke="#826553" stroke-width="2"/>
+<rect x="147" y="23" width="306" height="306" rx="14" fill="#101c33" stroke="#ebac65" stroke-width="2.5"/>
+<rect x="153" y="29" width="294" height="294" rx="9" fill="url(#sand-glass)"/>
+<g style="transform-origin:300px 176px;transform:scale(calc(.87 + var(--phase,0) * .13))">{body}</g></g>
+<g transform="translate(-18 5)"><g style="transform:translateY(calc(17px * var(--phase,.5)))">{grains}</g></g>
+<g transform="translate(40 0)">{_panel(470, 96, 104, 159, fill="#10141e")}
 <g font-family="{MONO}" font-size="9" fill="#8d96aa"><text x="482" y="116">ELLIPSE / CIRCLE</text></g>
 <g><rect x="486" y="{_f(230 - 100 * .47)}" width="18" height="{_f(100 * .47)}" rx="3" fill="#7ea6f6"/><rect x="516" y="{_f(230 - 100 * .929)}" width="18" height="{_f(100 * .929)}" rx="3" fill="var(--accent)"/>
 <rect x="546" y="130" width="18" height="100" rx="3" fill="none" stroke="#e9ecf3" stroke-dasharray="3 3" opacity=".6"/></g>
 <g font-family="{MONO}" font-size="8.5" fill="#e9ecf3" text-anchor="middle"><text x="495" y="242">47%</text><text x="525" y="242">93%</text><text x="555" y="242">100%</text></g>
-<g fill="#e9ecf3"><circle cx="40" cy="70" r="2"/><circle cx="58" cy="96" r="2"/><circle cx="34" cy="128" r="2"/></g>""", "Sandpile and Monge–Ampère")
+</g>""", "Sandpile and Monge–Ampère")
 
 
 # ---------- B 样条：一圈数据点，穿过它们的光滑闭合曲线；下面是交错的节点轴 ----------
@@ -194,8 +199,11 @@ def _bspline():
                      f'style="transform:translateX(calc((var(--phase,0) - .5) * {_f(8 * math.cos(i))}px))"/>')
     return _svg(f"""{_SHADOW}
 <path d="{poly}" fill="none" stroke="#8d96aa" stroke-width="1.2" stroke-dasharray="4 5" opacity=".7"/>
+<defs><path id="spline-line" d="{curve}" fill="none" stroke="#b896ef" stroke-width="1.5"/></defs>
 <path d="{curve}" fill="var(--accent)" fill-opacity=".08" stroke="var(--accent)" stroke-width="7" opacity=".25"/>
-<path d="{curve}" fill="none" stroke="var(--accent)" stroke-width="3" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset:calc(.35 - var(--phase,0) * .35)"/>
+<path d="{curve}" fill="none" stroke="#bba7fc" stroke-width="3" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset:calc(.35 - var(--phase,0) * .35)"/>
+<path d="{curve}" fill="none" stroke="#ffd593" stroke-width="4" pathLength="100" stroke-dasharray="12 88" style="stroke-dashoffset:calc(-100 * var(--phase,.5))"/>
+<circle r="10" fill="#ffce8f" stroke="#fff7d8" stroke-width="2" style="offset-path:path('{curve}');offset-distance:calc(100% * var(--phase,.5))"/>
 {dots}
 <path d="M{ax0} {axis_y}H{ax1}" stroke="#8d96aa" stroke-width="1.6"/>
 {''.join(marks)}
@@ -238,15 +246,28 @@ def _mobius():
         pos = f"clamp(0, calc({a} + var(--phase,0) * {k}), 1)"
         gens.append(f'<circle cx="{g0[0]}" cy="{g0[1]}" r="6" fill="#fbf8f1" stroke="{col}" stroke-width="3" '
                     f'style="transform:translate(calc({pos} * {dx}px), calc({pos} * {dy}px))"/>')
-    pins = "".join(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="1.9" fill="#e9ecf3"/>' for x, y in pin)
-    tri = '<path d="M400 70 H560 V230 Z" fill="#10141e" stroke="#2c3446" stroke-width="2"/>'
-    strip = ('<path d="M420 286 C450 250 490 250 520 286 S590 322 560 286" fill="none" stroke="var(--accent)" stroke-width="10" opacity=".35"/>'
-             '<path d="M420 286 C450 322 490 322 520 286 S590 250 560 286" fill="none" stroke="var(--accent)" stroke-width="3"/>')
-    return _svg(f"""{_SHADOW}
-<circle cx="{cx}" cy="{cy}" r="{R + 12}" fill="#0f131c" stroke="#2c3446" stroke-width="2"/>
+    pins = "".join(f'<circle cx="{_f(x)}" cy="{_f(y)}" r="2.2" fill="#ffebc3" stroke="#594b48" stroke-width=".8"/>' for x, y in pin)
+    tri = '<path d="M400 70 H560 V230 Z" fill="url(#loom-grid)" stroke="#a69776" stroke-width="1.4"/>'
+    # Project a half-twisted band. Each short coloured segment is one ruling.
+    def ruling(t, w):
+        radius = 52 + w * math.cos(t / 2)
+        return f'{488 + 1.23*radius*math.cos(t):.1f} {293 + .40*radius*math.sin(t) + w*math.sin(t/2):.1f}'
+    strip = "".join(f'<path d="M{ruling(t,-14)}L{ruling(t,14)}" stroke="{("#eeb976" if t < math.pi else "#78e8cf")}" stroke-width="1.6"/>'
+                    for i in range(84) for t in [math.pi*2*i/84])
+    ticks = ''.join(f'<path d="M0-142v{7 if a%30==0 else 3}" transform="rotate({a})"/>' for a in range(0,360,5))
+    return _svg(f"""<defs>
+<linearGradient id="loom-gold" x2="1" y2="1"><stop stop-color="#614437"/><stop offset=".32" stop-color="#f6dc9b"/><stop offset=".6" stop-color="#684447"/><stop offset=".92" stop-color="#d8b074"/></linearGradient>
+<pattern id="loom-grid" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0H12V12" fill="none" stroke="#c9c2a8" opacity=".23"/></pattern></defs>
+<g transform="translate({cx} {cy})">
+<circle r="151" fill="#121725" stroke="url(#loom-gold)" stroke-width="5"/>
+<circle r="145" fill="#101826" stroke="#94725b" stroke-width="1.5"/>
+<g stroke="#ffdc9e" opacity=".8">{ticks}</g>
+<circle r="132" fill="#071827" stroke="#83583b" stroke-width="2"/>
+<circle r="50" fill="none" stroke="#b7a787" stroke-dasharray="1 4"/>
+<path d="M-6 0H6M0-6V6" stroke="#d2b384"/></g>
 {''.join(lines)}{pins}
 {tri}{''.join(gens)}
-<g font-family="{MONO}" font-size="9" fill="#8d96aa"><text x="470" y="250">GENERATRICES</text></g>
+<g font-family="{MONO}" font-size="10" letter-spacing="2" fill="#d9b684"><text x="441" y="250">GENERATRICES</text></g>
 {strip}""", "MöbiuString string art")
 
 
@@ -281,15 +302,24 @@ def _pressure():
                         f'<path d="{path}" stroke="{color}" pathLength="100" stroke-dasharray="13 87" '
                         f'style="stroke-dashoffset:calc(-87 * var(--phase, .5))"/>'
                         f'<path d="M{x-6} 228l6 7 6 -7" stroke="{color}"/>')
-    return _svg(f"""{_SHADOW}
-{_panel(22, 15, 556, 330, fill="#101622", stroke="#36435a", rx=22)}
+    return _svg(f"""
+<defs><linearGradient id="study-split"><stop stop-color="#28585e"/><stop offset=".46" stop-color="#142136"/><stop offset=".93" stop-color="#543441"/></linearGradient></defs>
+<rect x="32" y="223" width="536" height="113" rx="16" fill="url(#study-split)" opacity=".72"/>
+<path d="M300 226V304" stroke="#8597bc" stroke-dasharray="3 6"/>
+<path d="M34 222H25V310H34M566 222H575V310H566" stroke="#8195ae" stroke-width="2" fill="none"/>
+<path d="M70 26H16V334H70M530 26H584V334H530" stroke="#afc6df" opacity=".23" fill="none"/>
+{_panel(48, 40, 214, 51, fill="#272336", stroke="#835766", rx=25)}
 {miss(78, 65, "第 1 轮没过", "Try 1 failed")}
 <g fill="none" stroke="#8898b4" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
 <path d="M267 65h34m-7 -7 7 7 -7 7 M435 94V100Q435 113 422 113H316Q300 113 300 126"/>
 {''.join(branches)}
 </g>
 {message(320, 37, True)}
-{_panel(173, 126, 254, 51, fill="#1d2739", stroke="#46546a", rx=25)}
+{_panel(173, 126, 254, 51, fill="#19273a", stroke="#687f9b", rx=25)}
+<g stroke="#9daac0" fill="none" stroke-linecap="round" stroke-width="2">
+<path d="M50 151H158M442 151H550" stroke-dasharray="2 6"/>
+<path d="M88 135L72 151L88 167M122 135L138 151L122 167M111 131L99 171" stroke="#70c9d7" stroke-width="4"/>
+<circle cx="493" cy="151" r="21" fill="#1f293f"/><path d="M493 136V151L504 157M487 124H499" stroke="#ffca82" stroke-width="4"/></g>
 {miss(212, 151, "第 2 轮仍没过", "Try 2 failed")}
 {message(50, 244, False)}
 {message(320, 244, True)}

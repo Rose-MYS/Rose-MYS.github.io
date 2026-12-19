@@ -1,0 +1,52 @@
+name: Pages with public GitHub activity
+on:
+  schedule:
+    - cron: '23 20 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rose-public-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main' && vars.ROSE_PAGES_SYNC == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Refresh public activity
+        run: python -B 工作文件/generator/sync_github.py
+      - name: Generate, check and stage public files
+        run: |
+          python -B 工作文件/generator/gen.py
+          python -B -m unittest discover -s 工作文件/tests -p 'test_site.py' -v
+          python -B 工作文件/generator/stage.py _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy public site
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -25,6 +25,7 @@ function createPiano(sky) {
     return ac;
   }
   function preload() {
+    if (location.protocol === 'file:') return;
     if (loading || muted) return; loading = true;
     try { audio(); } catch (e) { return; }
     ['C5', 'Ds5', 'Fs5', 'A5', 'C6', 'Ds6'].forEach(function (n) {
@@ -45,6 +46,16 @@ function createPiano(sky) {
   }
   function pluck(i) {
     if (muted) return;
+    // Local file previews cannot fetch MP3s into a Web Audio buffer in Chromium.
+    if (location.protocol === 'file:') {
+      const [note, semitones] = MAP[i % MAP.length];
+      const player = new Audio(BASE + 'piano/' + note + '.mp3');
+      player.preservesPitch = false;
+      player.playbackRate = 2 ** (semitones / 12);
+      player.volume = .55;
+      player.play().catch(() => {});
+      return;
+    }
     try {
       audio(); preload();
       if (ac.state === 'suspended') ac.resume();

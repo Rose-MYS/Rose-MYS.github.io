@@ -12,7 +12,7 @@ python -B 工作文件/generator/gen.py --check
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-打开 [本地首页](http://127.0.0.1:8000/)。双击 `index.html` 也能看页面和站内导航。钢琴采样依赖浏览器加载音频文件，建议通过本地 HTTP 试听。
+打开 [本地首页](http://127.0.0.1:8000/)。双击 `index.html` 也能看页面、导航和弹琴。本地文件用浏览器直接播放采样，HTTP 模式使用 Web Audio 混响。
 
 `--check` 只检查，产物缺失或过期时返回非零退出码。设置 `SITE_ROOT` 可以指定写入目录，生成器只输出自己负责的页面、合并资源和网站地图。图片、钢琴采样、分享卡片和独立试玩需要使用仓库里的原文件。
 
@@ -23,9 +23,11 @@ python -m http.server 8000 --bind 127.0.0.1
 | 项目介绍、排序、精选和试玩 | [工作文件/content/projects/](工作文件/content/projects/) |
 | 文章正文、列表摘要、日期 | [工作文件/content/articles/](工作文件/content/articles/) |
 | 星位、连线和分组 | [工作文件/content/constellations.py](工作文件/content/constellations.py) |
+| 开源星图、团队归类、双语标题和修复手记 | [contributions.py](工作文件/content/contributions.py) |
+| 协作记录、日历、筛选 | [open_source.py](工作文件/generator/open_source.py)、[activity.js](assets/js/activity.js) |
 | 公共模板、导航、分享信息 | [layout.py](工作文件/generator/layout.py) |
 | 首页、关于、开源贡献 | [home.py](工作文件/generator/home.py)、[about.py](工作文件/generator/about.py)、[projects.py](工作文件/generator/projects.py) |
-| SVG 插画、扒谱训练章节 | [art.py](工作文件/generator/art.py)、[art2.py](工作文件/generator/art2.py)、[training.py](工作文件/generator/training.py) |
+| SVG 场景、基础插画、扒谱训练章节 | [covers.py](工作文件/generator/covers.py)、[scenes.py](工作文件/generator/scenes.py)、[art.py](工作文件/generator/art.py)、[art2.py](工作文件/generator/art2.py)、[training.py](工作文件/generator/training.py) |
 | 浏览器交互、样式 | [assets/js/](assets/js/)、[assets/css/](assets/css/) |
 | 构建顺序、内容与链接检查 | [build.py](工作文件/generator/build.py)、[validate.py](工作文件/generator/validate.py) |
 
@@ -68,6 +70,24 @@ python -m playwright install chromium
 python -B -m unittest discover -s 工作文件/tests -v
 ```
 
+## GitHub 数据更新
+
+普通构建只读 [github.json](工作文件/content/github.json)，不联网。需要刷新时，在根目录依次运行以下命令。
+
+```powershell
+python -B 工作文件/generator/sync_github.py
+python -B 工作文件/generator/gen.py
+python -B 工作文件/generator/gen.py --check
+```
+
+同步程序以未登录访客身份读取公开 GitHub 数据。记录只保留仓库、编号、标题、状态、类型和日期，不读取评论、图片和附件。搜索范围是 Rose-MYS 在其他所有者的公开仓库里创建的 PR 和 Issue。团队仓库在 `TEAM` 中登记，其他仓库计入社区。年度日历来自个人公开主页，统计整个账号，和外部 PR 数量口径不同。仓库星数来自自己的公开非 Fork 仓库，非零时显示在对应项目按钮中。
+
+新记录自动进入时间线，默认保留原题。编辑 `CAPTIONS` 可以补充中英短标题。新增星位编辑 `CLUSTERS`，精选案例编辑 `STORIES`。日期使用北京时间，日历沿用 GitHub 日期。同步遇到请求错误、日历结构变化或搜索结果截断时会报错并保留原快照。GitHub 搜索超过 1,000 条后，需分日期区间查询。
+
 ## 发布
+
+[Pages 工作流](.github/workflows/open-source.yml)默认关闭。获准启用时，发布来源需设为 GitHub Actions，仓库变量 `ROSE_PAGES_SYNC` 设为 `true`。主分支更新、手动触发或每日北京时间 04:23 的计划任务会重新同步、验证和部署。同步失败时跳过部署，线上继续显示上次成功构建的版本。工作流不向主分支写提交，线上快照可能比仓库更新。
+
+本地可用 `python -B 工作文件/generator/stage.py <空目录>` 核对发布内容。仅打包生成产物与 `stage.py` 中逐项列出的素材。增加图片、下载附件或独立试玩时，需要同步维护这份清单。
 
 保留现有 GitHub Pages 网址。按协作约定从独立分支走 PR，发布前确认授权。仓库内容公开，`参考资料/` 仅供本地使用。更多细节见[架构说明](工作记录/架构说明.md)和[交接文档](工作记录/交接文档.md)。

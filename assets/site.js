@@ -322,9 +322,9 @@
         var bs = bright[bi], bx = bs.x - px * 20 * bs.z, by = bs.y - py * 15 * bs.z;
         var tw2 = reduce ? 0.8 : 0.6 + 0.4 * Math.sin(tt / 1300 + bs.ph);
         var gl = ctx.createRadialGradient(bx, by, 0, bx, by, bs.r * 6);
-        gl.addColorStop(0, rgb(base, 0.25 * tw2 * A)); gl.addColorStop(1, rgb(base, 0)); ctx.fillStyle = gl;
+        gl.addColorStop(0, rgb(base, 0.12 * tw2 * A)); gl.addColorStop(1, rgb(base, 0)); ctx.fillStyle = gl;
         ctx.beginPath(); ctx.arc(bx, by, bs.r * 6, 0, 6.283); ctx.fill();
-        ctx.fillStyle = rgb(base, (0.55 + 0.4 * tw2) * (light ? 0.7 : 1)); spark(bx, by, bs.r * (3 + tw2));
+        ctx.fillStyle = rgb(base, (0.16 + 0.23 * tw2) * (light ? 0.7 : 1)); spark(bx, by, bs.r * (2.3 + tw2));
       }
       // 流星
       if (!reduce && t > nextMeteor) {
@@ -376,6 +376,7 @@
       return ac;
     }
     function preload() {
+      if (location.protocol === 'file:') return;
       if (loading || muted) return; loading = true;
       try { audio(); } catch (e) { return; }
       ['C5', 'Ds5', 'Fs5', 'A5', 'C6', 'Ds6'].forEach(function (n) {
@@ -396,6 +397,16 @@
     }
     function pluck(i) {
       if (muted) return;
+      // Local file previews cannot fetch MP3s into a Web Audio buffer in Chromium.
+      if (location.protocol === 'file:') {
+        const [note, semitones] = MAP[i % MAP.length];
+        const player = new Audio(BASE + 'piano/' + note + '.mp3');
+        player.preservesPitch = false;
+        player.playbackRate = 2 ** (semitones / 12);
+        player.volume = .55;
+        player.play().catch(() => {});
+        return;
+      }
       try {
         audio(); preload();
         if (ac.state === 'suspended') ac.resume();
@@ -566,6 +577,13 @@
 
     return {
       mouse, active,
+      reset() {
+        tapped = hovered = keyboard = -1;
+        click = null;
+        mouse.in = false;
+        status.textContent = '';
+        canvas.classList.remove('pointing');
+      },
       get grab() { return grab; },
       get touch() { return tapped >= 0 || (grab && !mouse.in); },
       get keyboard() { return keyboard >= 0; },
@@ -578,16 +596,29 @@
     var sky = document.getElementById('sky');
     if (!sky) return;
     var cv = sky.querySelector('canvas'), ctx = cv.getContext('2d');
-    var SKY = JSON.parse(document.getElementById('stars-data').textContent), data = SKY.stars;
+    const projectMap = JSON.parse(document.getElementById('stars-data').textContent);
     if (!ctx) return;
     // 北斗七星（按真实星图的相对位置）：天枢 天璇 天玑 天权 玉衡 开阳 瑶光；再沿天璇→天枢的指极线找到北极星
-    var homes = data.map(function (d) { return [d.x, d.y]; }), edges = SKY.edges, pointer = SKY.pointer || [], groups = SKY.groups || [];
-    var MIZAR = data.findIndex ? data.findIndex(function (d) { return d.star_en === 'Mizar'; }) : 5;
+    let homes, edges, pointer, groups, mizar;
     let W = 0, H = 0, dpr = 1, compact = false;
     var pluck = createPiano(sky);
-    var stars = data.map(function (d, i) {
-      return { d: d, i: i, x: 0, y: 0, vx: 0, vy: 0, r: d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2, ph: Math.random() * 6.28, pulse: 0 };
-    });
+    const stars = [];
+    function showMap(map) {
+      homes = map.stars.map(d => [d.x, d.y]);
+      edges = map.edges;
+      pointer = map.pointer || [];
+      groups = map.groups;
+      mizar = map.stars.findIndex(d => d.star_en === 'Mizar');
+      stars.length = 0;
+      map.stars.forEach((d, i) => {
+        const age = Date.now() - Date.parse(d.recent);
+        const pulse = !motion.matches && age >= 0 && age < 7 * 86400000 ? 1 : 0;
+        const r = d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2;
+        stars.push({ d, i, x: 0, y: 0, vx: 0, vy: 0, r, ph: Math.random() * 6.28, pulse });
+      });
+      W = 0;
+      resize();
+    }
     var dust = [];
     for (var k = 0; k < 90; k++) dust.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .3, z: Math.random() * .8 + .2, ph: Math.random() * 6.28 });
     var shoot = null, nextShoot = performance.now() + 4000;
@@ -725,9 +756,10 @@
         ctx.font = '500 9.5px "Cascadia Mono", Consolas, monospace';
         ctx.fillStyle = on ? s.d.color : c.dim;
         // 在窄屏上保留两颗指向星的标注，其余星名仍可通过点击或键盘查看。
-        const landmark = s.d.star_en === 'Polaris' || s.d.star_en === 'Dubhe';
+        const landmark = ['Polaris', 'Dubhe', 'DolphinScheduler', 'MSIME', 'Paddle', 'SEU'].includes(s.d.star_en);
         if (on || (!s.d.unlit && (!compact || landmark))) {
-          const label = s.d['star_' + lang].toUpperCase();
+          const label = compact && s.d.star_en === 'DolphinScheduler' && !on
+            ? 'DS' : s.d['star_' + lang].toUpperCase();
           const width = ctx.measureText(label).width;
           let x = s.x + len * .6 + 4;
           if (x + width > W - 4) x = s.x - len * .6 - width - 4;
@@ -736,9 +768,11 @@
         ctx.globalAlpha = 1;
       });
       // 开阳旁边的辅星 Alcor
-      var mz = stars[MIZAR >= 0 ? MIZAR : 5];
-      ctx.fillStyle = c.light ? 'rgba(80,64,40,.55)' : 'rgba(239,235,225,.75)';
-      spark(mz.x + 13, mz.y - 9, 4.2, -Math.PI / 2); ctx.fill();
+      if (mizar >= 0) {
+        const mz = stars[mizar];
+        ctx.fillStyle = c.light ? 'rgba(80,64,40,.55)' : 'rgba(239,235,225,.75)';
+        spark(mz.x + 13, mz.y - 9, 4.2, -Math.PI / 2); ctx.fill();
+      }
       // 标签
       var li = selected;
       if (li >= 0) {
@@ -758,10 +792,26 @@
         ctx.fillStyle = c.dim; ctx.fillText(sub, bx + 12, by + 55, bw - 24);
       }
     }
-    resize();
+    showMap(projectMap);
     window.addEventListener('resize', resize);
     const redraw = animateWhenVisible(sky, step);
     const controls = bindStarControls(sky, stars, pluck, redraw);
+    const picker = sky.querySelector('.map-switch');
+    if (!projectMap.community.stars.length) return;
+    picker.hidden = false;
+    const labels = { zh: cv.dataset.labelZh, en: cv.dataset.labelEn };
+    picker.addEventListener('click', event => {
+      const button = event.target.closest('[data-map]');
+      if (!button || controls.grab || button.getAttribute('aria-pressed') === 'true') return;
+      const community = button.dataset.map === 'community';
+      picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      cv.dataset.labelZh = community ? labels.zh.replace('项目星图', '开源星图') : labels.zh;
+      cv.dataset.labelEn = community ? labels.en.replace('Project stars', 'Open source stars') : labels.en;
+      cv.setAttribute('aria-label', document.documentElement.dataset.lang === 'zh' ? cv.dataset.labelZh : cv.dataset.labelEn);
+      controls.reset();
+      showMap(community ? projectMap.community : projectMap);
+      redraw();
+    });
   }
 
   /* js/feature.js */
@@ -975,6 +1025,125 @@
     spy();
   }
 
+  /* js/activity.js */
+  // The chart and log are static HTML, including when opened from disk.
+  function initActivity() {
+    document.querySelectorAll('.activity').forEach(figure => {
+      const scroller = figure.querySelector('.chart-scroll');
+      const output = figure.querySelector('output');
+      const days = [...figure.querySelectorAll('.day')];
+      let selected = days[days.length - 1];
+      const label = day => {
+        const { date, count } = day.dataset;
+        return document.documentElement.dataset.lang === 'zh'
+          ? date + ' · ' + count + ' 次贡献'
+          : date + ' · ' + count + (count === '1' ? ' contribution' : ' contributions');
+      };
+      const display = day => { output.textContent = label(day); };
+      function select(day) {
+        selected.tabIndex = -1;
+        selected = day;
+        day.tabIndex = 0;
+        display(day);
+      }
+      scroller.scrollLeft = scroller.scrollWidth;
+      if ('ResizeObserver' in window) {
+        new ResizeObserver(() => {
+          if (selected === days[days.length - 1]) scroller.scrollLeft = scroller.scrollWidth;
+        }).observe(scroller);
+      }
+      days.forEach((day, i) => {
+        day.addEventListener('focus', () => select(day));
+        day.addEventListener('click', () => select(day));
+        day.addEventListener('pointerenter', () => display(day));
+        day.addEventListener('keydown', event => {
+          const steps = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1,
+            Home: -i, End: days.length - i - 1 };
+          if (!Object.hasOwn(steps, event.key)) return;
+          event.preventDefault();
+          const destination = days[i + steps[event.key]];
+          if (destination) destination.focus();
+        });
+      });
+      scroller.addEventListener('pointerleave', () => display(selected));
+      document.addEventListener('sitechange', () => display(selected));
+      display(selected);
+    });
+
+    const timeline = document.querySelector('#timeline');
+    if (!timeline) return;
+    const filters = timeline.querySelector('.filters');
+    const scope = filters.querySelector('#scope');
+    const repository = filters.querySelector('#repository');
+    const buttons = [...filters.querySelectorAll('[data-filter]')];
+    const rows = timeline.querySelectorAll('li[data-state]');
+    const empty = timeline.querySelector('.no-results');
+    const count = timeline.querySelector('.record-count');
+    let filter = 'all';
+    filters.hidden = false;
+
+    function apply(save = true) {
+      let total = 0;
+      buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)));
+      rows.forEach(row => {
+        const { repo, kind, group, state } = row.dataset;
+        const category = kind === 'issue' ? 'issue' : state;
+        row.hidden = (scope.value !== 'all' && group !== scope.value) ||
+          (repository.value && repository.value !== repo) ||
+          (filter !== 'all' && filter !== category);
+        if (!row.hidden) total++;
+      });
+      timeline.querySelectorAll('.record-month').forEach(section => {
+        section.hidden = !section.querySelector('li:not([hidden])');
+      });
+      count.textContent = total + ' / ' + rows.length;
+      empty.hidden = total !== 0;
+      if (save && location.protocol !== 'file:') {
+        const url = new URL(location.href);
+        for (const [key, value] of [['repo', repository.value], ['scope', scope.value], ['status', filter]]) {
+          if (!value || value === 'all') url.searchParams.delete(key);
+          else url.searchParams.set(key, value);
+        }
+        url.hash = 'timeline';
+        history.replaceState(null, '', url);
+      }
+    }
+
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      repository.value = params.get('repo') || '';
+      if (!repository.value) repository.value = '';
+      scope.value = params.get('scope') || 'all';
+      if (!scope.value) scope.value = 'all';
+      filter = buttons.some(b => b.dataset.filter === params.get('status')) ? params.get('status') : 'all';
+      apply(false);
+    }
+    function language() {
+      filters.querySelectorAll('[data-zh]').forEach(option => {
+        option.textContent = option.dataset[document.documentElement.dataset.lang];
+      });
+    }
+    document.addEventListener('sitechange', language);
+    window.addEventListener('popstate', restore);
+    buttons.forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; apply(); }));
+    filters.addEventListener('change', () => apply());
+    empty.querySelector('button').addEventListener('click', () => {
+      filter = scope.value = 'all';
+      repository.value = '';
+      apply();
+      buttons[0].focus();
+    });
+    language();
+    restore();
+
+    function showStory() {
+      const target = document.getElementById(location.hash.slice(1));
+      if (target && target.matches('.case')) target.querySelector('details').open = true;
+    }
+    showStory();
+    window.addEventListener('hashchange', showStory);
+  }
+
   /* js/main.js */
   // GitHub Pages resolves directory URLs. Local file previews need the actual file.
   function previewURL(href) {
@@ -997,6 +1166,7 @@
     initPreferences();
     initStarfield();
     initConstellation();
+    initActivity();
     initFeature();
     initScrollArt();
     initTraining();

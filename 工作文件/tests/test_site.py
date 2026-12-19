@@ -3,6 +3,7 @@
 import hashlib
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -10,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "工作文件"), str(ROOT / "工作文件" / "generator")]
 
 from build import build_site
+from open_source import caption, load_snapshot, map_data, merged
+from content.contributions import TEAM
+from sync_github import Calendar, activity, refresh
 from projects import load_projects
 from writing import load_articles
 
@@ -33,7 +37,7 @@ class SiteTests(unittest.TestCase):
                     self.assertIn(f'{asset}?v={digest}"', page)
                 nav = page.split('<nav class="nav">')[1].split('</nav>')[0]
                 self.assertEqual(nav.count('aria-current="page"'), 1)
-                for name in ("Home", "About", "Projects", "Writing"):
+                for name in ("Home", "About", "Projects", "Open source", "Writing"):
                     self.assertIn(f">{name}<", nav)
                 self.assertEqual(page.count("data-goatcounter="), 1)
 
@@ -87,3 +91,54 @@ class SiteTests(unittest.TestCase):
         self.assertIn('src="play/"', self.pages["projects/shapesound/index.html"])
         for slug in ["prompt-emotion", "united-seu"]:
             self.assertNotIn(">GitHub <i>", self.pages[f"projects/{slug}/index.html"])
+
+    def test_public_snapshot_and_map(self):
+        data = load_snapshot()
+        rows = data["records"]
+        self.assertEqual(len({(r["repo"], r["number"]) for r in rows}), len(rows))
+        self.assertTrue(all(not r["repo"].lower().startswith("rose-mys/") for r in rows))
+        self.assertTrue(all(set(r) == {"number", "repo", "date", "title", "state", "kind"} for r in rows))
+        self.assertEqual(self.pages["open-source/index.html"].count('<li data-group='), len(rows))
+        self.assertEqual(self.pages["open-source/index.html"].count('class="day lv'), 365)
+        self.assertEqual(self.pages["index.html"].count('class="day lv'), 90)
+        community = merged(r for r in rows if r["repo"] not in TEAM)
+        self.assertIn(f"<dd>{community}</dd>", self.pages["open-source/index.html"])
+        sky = map_data(data)
+        for a, b in sky["edges"]:
+            self.assertTrue(0 <= a < b < len(sky["stars"]))
+        for star in sky["stars"]:
+            self.assertTrue(star["href"].endswith("#timeline"))
+            self.assertIn(star["slug"], {r["repo"] for r in rows})
+
+    def test_external_titles_are_plain_text(self):
+        label = caption(dict(repo="example/demo", number=1, title='<img src=x onerror="test">'))
+        self.assertNotIn("<", label)
+        self.assertIn("&lt;img", label)
+
+    def test_featured_covers_follow_the_content_order(self):
+        from projects import illustration
+        featured = sorted((p for p in load_projects() if p.get("featured") is not None),
+                          key=lambda p: p["featured"])
+        home = self.pages["index.html"]
+        self.assertEqual(home.count('class="fslide-art"'), len(featured))
+        self.assertIn("gesture-conductor", [p["slug"] for p in featured])
+        positions = []
+        for project in featured:
+            path = f'projects/{project["slug"]}/'
+            positions.append(home.index(f'class="fslide-art" href="{path}"'))
+            drawing = illustration(project)
+            for url in ["index.html", "projects/index.html", path + "index.html"]:
+                self.assertIn(drawing, self.pages[url])
+        self.assertEqual(positions, sorted(positions))
+
+    def test_incomplete_results_leave_snapshot_untouched(self):
+        with patch("sync_github.read", return_value='{"incomplete_results":true}'):
+            with self.assertRaises(ValueError):
+                activity()
+        with self.assertRaises(ValueError):
+            Calendar().year()
+        with patch("sync_github.collect", side_effect=ValueError("offline")):
+            with patch.object(Path, "open") as opened:
+                with self.assertRaises(ValueError):
+                    refresh()
+                opened.assert_not_called()
