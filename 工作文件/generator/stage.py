@@ -22,8 +22,11 @@ STATIC = (
 
 def stage(target):
     from build import build_site
-    files = build_site()
+    from writing import load_articles
+    articles = load_articles()
+    files = build_site(articles=articles)
     assets = {path: ROOT / path for path in STATIC}
+    assets.update({a["cover"]: ROOT / a["cover"] for a in articles if "cover" in a})
     if target.exists() and any(target.iterdir()):
         raise ValueError("Choose an empty destination")
     for src in assets.values():

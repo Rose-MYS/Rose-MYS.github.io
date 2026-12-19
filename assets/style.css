@@ -562,12 +562,75 @@ html[data-theme="light"] .tl-chip { background: color-mix(in srgb, var(--accent)
 .prose blockquote { max-width: 760px; margin: 18px auto; box-sizing: border-box; padding: 12px 18px; border-left: 3px solid var(--accent); background: var(--panel-2); border-radius: 0 10px 10px 0; }
 .prose blockquote p { margin: 0; }
 .prose ol.refs li { font-size: 14px; overflow-wrap: anywhere; }
-.post-list { list-style: none; padding: 0; margin: 0; }
-.post-list li { padding: 22px 0; border-bottom: 1px solid var(--line); margin: 0; }
-.post-list h2 { margin: 4px 0 8px; font-size: 24px; }
-.post-list h2 a { color: var(--paper); text-decoration: none; }
-.post-list h2 a:hover { color: var(--lime); }
-.post-date { margin: 0; font-family: var(--mono); font-size: 13px; color: var(--dim); }
+
+/* A single link per entry makes the entire illustrated row keyboard accessible. */
+.post-intro { padding-block: 34px 25px; }
+.post-intro .back { margin-bottom: 12px; }
+.post-heading { display: flex; align-items: baseline; gap: 8px 30px; flex-wrap: wrap; }
+.post-heading h1, .post-heading .sub { margin: 0; }
+.post-heading .sub { font-size: 16px; }
+.post-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.post-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px;
+  align-items: center;
+  gap: clamp(20px, 3vw, 44px);
+  padding-block: clamp(22px, 2.5vw, 32px);
+  border-bottom: 1px solid var(--line);
+}
+.post-list li:has(.post-cover) { grid-template-columns: 32% minmax(0, 1fr) 26px; }
+.post-cover {
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px -18px var(--shadow);
+}
+.post-cover img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.post-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--muted); font: 12px/1.5 var(--mono); }
+.post-meta > span { color: var(--accent-ink, var(--lime)); letter-spacing: .06em; }
+.post-meta time { white-space: nowrap; }
+.post-meta time::before { content: ""; display: inline-block; width: 22px; height: 1px; background: currentColor; vertical-align: middle; opacity: .48; margin-right: 12px; }
+.post-list h2 {
+  margin: 10px 0;
+  color: var(--paper);
+  font: 400 clamp(23px, 2.4vw, 32px)/1.24 var(--serif);
+  letter-spacing: -.015em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.post-list h2 a { color: inherit; text-decoration: none; }
+.post-list h2 a::after { content: ""; position: absolute; inset: 0; }
+.post-list h2 a:focus-visible { outline: none; }
+.post-list h2 a:focus-visible::after { outline: 2px solid var(--sky-text); outline-offset: 4px; border-radius: 6px; }
+.post-copy p { margin: 0; color: var(--muted); max-width: 64ch; line-height: 1.68; text-wrap: pretty; }
+.post-go { color: var(--muted); font: 26px var(--serif); justify-self: end; }
+.post-list li:focus-within :is(h2,.post-go) { color: var(--accent-ink, var(--lime)); }
+@media (hover:hover) {
+  .post-list li:hover :is(h2,.post-go) { color: var(--accent-ink, var(--lime)); }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .post-cover img { transition: transform .5s ease; }
+  .post-list h2, .post-go { transition: color .2s ease, transform .3s ease; }
+  .post-list li:hover .post-cover img { transform: scale(1.035); }
+  .post-list li:hover .post-go { transform: translateX(4px); }
+}
+@media (max-width: 860px) {
+  .post-list li { gap: 20px; }
+  .post-list li:has(.post-cover) { grid-template-columns: 34% minmax(0,1fr); }
+  .post-go { display: none; }
+  .post-copy p { font-size: 15px; }
+  .post-meta { font-size: 11px; }
+}
+@media (max-width: 680px) {
+  .post-intro { padding-block: 24px 20px; }
+  .post-heading { display: block; }
+  .post-heading .sub { margin-top: 8px; font-size: 15px; }
+  .post-list li, .post-list li:has(.post-cover) { grid-template-columns: minmax(0,1fr); gap: 17px; padding-block: 24px; }
+  .post-list h2 { font-size: clamp(23px, 5.7vw, 29px); line-height: 1.34; margin-block: 7px; }
+  .post-copy p { font-size: 15px; }
+}
 
 /* css/responsive.css */
 /* ---------- 窄屏 ---------- */
