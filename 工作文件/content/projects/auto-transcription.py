@@ -1,4 +1,4 @@
-from layout import B
+from layout import B, GH
 import training
 
 PROJECT = dict(
@@ -17,7 +17,7 @@ PROJECT = dict(
         "Turns piano or single-melody recordings into clean sheet music (MusicXML), quantised MIDI and numbered notation. Key and time signatures are correct on all 16 test pieces.",
     ),
     play=None,
-    repo=None,
+    repo=f"{GH}/auto-transcription",
     accent="#9fd3e8",
     tt=(("全自动", "扒谱"), ("Auto ", "Transcription")),
     short=(

@@ -146,6 +146,13 @@ function bindStarControls(sky, stars, pluck, redraw) {
 
   return {
     mouse, active,
+    reset() {
+      tapped = hovered = keyboard = -1;
+      click = null;
+      mouse.in = false;
+      status.textContent = '';
+      canvas.classList.remove('pointing');
+    },
     get grab() { return grab; },
     get touch() { return tapped >= 0 || (grab && !mouse.in); },
     get keyboard() { return keyboard >= 0; },

@@ -10,9 +10,10 @@ SITE = "https://rose-mys.github.io/"
 GH = "https://github.com/Rose-MYS"
 NAV = [
     ("", "首页", "Home"),
-    ("about/", "关于", "About"),
     ("projects/", "项目", "Projects"),
+    ("open-source/", "开源", "Open source"),
     ("writing/", "文章", "Writing"),
+    ("about/", "关于", "About"),
 ]
 
 

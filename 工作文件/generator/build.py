@@ -6,14 +6,15 @@ from xml.sax.saxutils import escape
 
 from about import about_page
 from home import home_page
-from layout import ROOT, SITE, render
+from open_source import load_snapshot, open_source_page
+from layout import GH, ROOT, SITE, render
 from projects import detail_page, directory_page, load_projects
 from validate import check_content, check_links
 from writing import article_page, load_articles, writing_page
 
 JS = ("theme", "animation", "illustrations", "starfield", "audio",
-      "star-controls", "constellation", "feature", "article", "main")
-CSS = ("base", "home", "content", "theme", "training", "writing", "responsive")
+      "star-controls", "constellation", "feature", "article", "activity", "main")
+CSS = ("base", "home", "content", "theme", "training", "writing", "responsive", "notebook")
 
 
 def bundle(ext, names):
@@ -46,7 +47,11 @@ def build_site(projects=None, articles=None):
     if articles is None:
         articles = load_articles()
     check_content(projects, articles)
-    pages = [home_page(projects), about_page(), directory_page(projects),
+    snapshot = load_snapshot()
+    projects = [dict(p, stars=snapshot["repos"].get((p["repo"] or "").removeprefix(GH + "/")))
+                for p in projects]
+    pages = [home_page(projects, articles, snapshot), about_page(), directory_page(projects),
+             open_source_page(snapshot),
              *(detail_page(p) for p in projects),
              writing_page(articles), *(article_page(a) for a in articles)]
     assets = {"site.js": bundle("js", JS), "style.css": bundle("css", CSS)}

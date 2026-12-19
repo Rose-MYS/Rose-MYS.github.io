@@ -3,16 +3,29 @@ function initConstellation() {
   var sky = document.getElementById('sky');
   if (!sky) return;
   var cv = sky.querySelector('canvas'), ctx = cv.getContext('2d');
-  var SKY = JSON.parse(document.getElementById('stars-data').textContent), data = SKY.stars;
+  const projectMap = JSON.parse(document.getElementById('stars-data').textContent);
   if (!ctx) return;
   // 北斗七星（按真实星图的相对位置）：天枢 天璇 天玑 天权 玉衡 开阳 瑶光；再沿天璇→天枢的指极线找到北极星
-  var homes = data.map(function (d) { return [d.x, d.y]; }), edges = SKY.edges, pointer = SKY.pointer || [], groups = SKY.groups || [];
-  var MIZAR = data.findIndex ? data.findIndex(function (d) { return d.star_en === 'Mizar'; }) : 5;
+  let homes, edges, pointer, groups, mizar;
   let W = 0, H = 0, dpr = 1, compact = false;
   var pluck = createPiano(sky);
-  var stars = data.map(function (d, i) {
-    return { d: d, i: i, x: 0, y: 0, vx: 0, vy: 0, r: d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2, ph: Math.random() * 6.28, pulse: 0 };
-  });
+  const stars = [];
+  function showMap(map) {
+    homes = map.stars.map(d => [d.x, d.y]);
+    edges = map.edges;
+    pointer = map.pointer || [];
+    groups = map.groups;
+    mizar = map.stars.findIndex(d => d.star_en === 'Mizar');
+    stars.length = 0;
+    map.stars.forEach((d, i) => {
+      const age = Date.now() - Date.parse(d.recent);
+      const pulse = !motion.matches && age >= 0 && age < 7 * 86400000 ? 1 : 0;
+      const r = d.unlit ? 3 + (3.8 - d.mag) * 1.8 : 4 + (3.6 - d.mag) * 4.2;
+      stars.push({ d, i, x: 0, y: 0, vx: 0, vy: 0, r, ph: Math.random() * 6.28, pulse });
+    });
+    W = 0;
+    resize();
+  }
   var dust = [];
   for (var k = 0; k < 90; k++) dust.push({ x: Math.random(), y: Math.random(), r: Math.random() * 1.3 + .3, z: Math.random() * .8 + .2, ph: Math.random() * 6.28 });
   var shoot = null, nextShoot = performance.now() + 4000;
@@ -150,9 +163,10 @@ function initConstellation() {
       ctx.font = '500 9.5px "Cascadia Mono", Consolas, monospace';
       ctx.fillStyle = on ? s.d.color : c.dim;
       // 在窄屏上保留两颗指向星的标注，其余星名仍可通过点击或键盘查看。
-      const landmark = s.d.star_en === 'Polaris' || s.d.star_en === 'Dubhe';
+      const landmark = ['Polaris', 'Dubhe', 'DolphinScheduler', 'MSIME', 'Paddle', 'SEU'].includes(s.d.star_en);
       if (on || (!s.d.unlit && (!compact || landmark))) {
-        const label = s.d['star_' + lang].toUpperCase();
+        const label = compact && s.d.star_en === 'DolphinScheduler' && !on
+          ? 'DS' : s.d['star_' + lang].toUpperCase();
         const width = ctx.measureText(label).width;
         let x = s.x + len * .6 + 4;
         if (x + width > W - 4) x = s.x - len * .6 - width - 4;
@@ -161,9 +175,11 @@ function initConstellation() {
       ctx.globalAlpha = 1;
     });
     // 开阳旁边的辅星 Alcor
-    var mz = stars[MIZAR >= 0 ? MIZAR : 5];
-    ctx.fillStyle = c.light ? 'rgba(80,64,40,.55)' : 'rgba(239,235,225,.75)';
-    spark(mz.x + 13, mz.y - 9, 4.2, -Math.PI / 2); ctx.fill();
+    if (mizar >= 0) {
+      const mz = stars[mizar];
+      ctx.fillStyle = c.light ? 'rgba(80,64,40,.55)' : 'rgba(239,235,225,.75)';
+      spark(mz.x + 13, mz.y - 9, 4.2, -Math.PI / 2); ctx.fill();
+    }
     // 标签
     var li = selected;
     if (li >= 0) {
@@ -183,8 +199,24 @@ function initConstellation() {
       ctx.fillStyle = c.dim; ctx.fillText(sub, bx + 12, by + 55, bw - 24);
     }
   }
-  resize();
+  showMap(projectMap);
   window.addEventListener('resize', resize);
   const redraw = animateWhenVisible(sky, step);
   const controls = bindStarControls(sky, stars, pluck, redraw);
+  const picker = sky.querySelector('.map-switch');
+  if (!projectMap.community.stars.length) return;
+  picker.hidden = false;
+  const labels = { zh: cv.dataset.labelZh, en: cv.dataset.labelEn };
+  picker.addEventListener('click', event => {
+    const button = event.target.closest('[data-map]');
+    if (!button || controls.grab || button.getAttribute('aria-pressed') === 'true') return;
+    const community = button.dataset.map === 'community';
+    picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+    cv.dataset.labelZh = community ? labels.zh.replace('项目星图', '开源星图') : labels.zh;
+    cv.dataset.labelEn = community ? labels.en.replace('Project stars', 'Open source stars') : labels.en;
+    cv.setAttribute('aria-label', document.documentElement.dataset.lang === 'zh' ? cv.dataset.labelZh : cv.dataset.labelEn);
+    controls.reset();
+    showMap(community ? projectMap.community : projectMap);
+    redraw();
+  });
 }

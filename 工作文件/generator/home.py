@@ -3,6 +3,7 @@ from html import escape
 
 from content.constellations import EDGES, GROUPS, POINTER, SKY
 from layout import B, GH, Page
+from open_source import highlights, journal, map_data
 from projects import illustration, meta, play_url, title
 
 
@@ -41,46 +42,43 @@ def _star(projects, slug, sen, szh, mag, x, y):
     return d
 
 
-def star_data(projects):
+def star_data(projects, snapshot):
     by_slug = {p["slug"]: p for p in projects}
     stars = [_star(by_slug, *entry) for entry in SKY]
-    data = dict(stars=stars, edges=EDGES, pointer=POINTER, groups=GROUPS)
+    data = dict(stars=stars, edges=EDGES, pointer=POINTER, groups=GROUPS, community=map_data(snapshot))
     return json.dumps(data, ensure_ascii=False).replace("<", r"\u003c")
 
 
-def home_page(projects):
+def home_page(projects, articles, snapshot):
     featured = sorted((p for p in projects if p.get("featured") is not None),
                       key=lambda p: p["featured"])
     home = f"""<section class="hero">
   <div class="wrap hero-grid">
     <div class="hero-inner">
-      <p class="kicker"><i></i>{B('项目笔记本 · 2026', 'Project notebook · 2026')}</p>
-      <h1>{B('你好，我是 <em>Rose</em>。', 'Hi, I’m <em>Rose</em>.')}</h1>
-      <p class="lede">{B('东南大学计算机专业大一学生。我做能玩的网页乐器和 3D 小游戏，也把几十年前的老程序搬进浏览器。我复现新论文，写让 AI 更好用、更安全的工具。最近我在研究编程助手连续两轮没通过测试后，会怎样回应一再的催促。',
-                       'I’m a first-year CS student at Southeast University. I build web instruments and 3D games, revive old software for the browser, reproduce papers and make AI tools safer to use. Lately I’ve been asking what happens when you keep pushing a coding agent after two failed attempts.')}</p>
-      <div class="hero-cta"><a class="btn solid" href="#work">{B('看看项目', 'See my work')} <i>↓</i></a><a class="btn" href="{GH}">GitHub <i>↗</i></a></div>
-      <dl class="stats">
-        <div><dt>{B('项目', 'Projects')}</dt><dd>{len(projects):02d}</dd></div>
-        <div><dt>{B('可在线玩', 'Playable')}</dt><dd>{sum(1 for p in projects if p['play']):02d}</dd></div>
-        <div><dt>{B('进行中', 'In progress')}</dt><dd>{sum(1 for p in projects if p.get('ongoing')):02d}</dd></div>
-      </dl>
+      <p class="kicker"><i></i>{B('东南大学 · 计算机科学', 'Computer science · Southeast University')}</p>
+      <h1>{B('你好，我是 <em>Rose</em>', 'Hi, I’m <em>Rose</em>.')}</h1>
+      <div class="hero-cta"><a class="btn solid" href="#work">{B('看看作品', 'My work')} <i>↓</i></a><a class="btn" href="open-source/">{B('开源协作','Open source')} <i>→</i></a><a class="more" href="{GH}">GitHub ↗</a></div>
     </div>
     <div class="sky" id="sky">
+      <div class="map-switch" hidden role="group" aria-label="Star map" data-label-zh="选择星图">
+        <button type="button" data-map="projects" aria-pressed="true">{B('作品星空','Projects')}</button>
+        <button type="button" data-map="community" aria-pressed="false">{B('开源星空','Open source')}</button>
+      </div>
       <canvas tabindex="0" role="group" data-label-zh="项目星图。方向键选星，空格弹奏，回车进入。" aria-label="Project stars. Use arrows to select, Space to play and Enter to open." aria-describedby="sky-status"></canvas>
       <span id="sky-status" class="sky-status" role="status"></span>
       <div class="sky-ui">
-        <span class="sky-hint"><span class="h-mouse">{B('北天星空 · 单击弹奏，双击进入，可拖动', 'Northern sky · click to play, double-click to open, drag to fling')}</span><span class="h-touch">{B('北天星空 · 点一下弹奏，再点进入，可拖动', 'Northern sky · tap to play, tap again to open, drag to fling')}</span></span>
+        <span class="sky-hint"><span class="h-mouse">{B('单击弹奏 · 双击进入 · 拖动星星', 'Click to play · double-click to open · drag a star')}</span><span class="h-touch">{B('点星弹奏 · 再点进入 · 拖动星星', 'Tap to play · tap again to open · drag a star')}</span></span>
         <button class="sky-mute" type="button" aria-pressed="false" data-label-zh="静音星图" aria-label="Mute or unmute star sounds" title="Sound"><svg class="on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="off" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg></button>
       </div>
       <noscript><ul>{''.join(f'<li><a href="projects/{p["slug"]}/">{p["name"][1]}</a></li>' for p in projects)}</ul></noscript>
-      <script type="application/json" id="stars-data">{star_data(projects)}</script>
+      <script type="application/json" id="stars-data">{star_data(projects, snapshot)}</script>
     </div>
   </div>
 </section>
 
 <section class="work" id="work">
   <div class="wrap">
-    <div class="sec-head"><h2>{B('精选<em>作品</em>', 'Featured <em>work</em>')}</h2><span class="rule"></span><a class="kicker-s" href="projects/">{B('项目目录 →', 'Directory →')}</a></div>
+    <div class="sec-head"><h2>{B('精选<em>作品</em>', 'Featured <em>work</em>')}</h2><span class="rule"></span><a class="more" href="projects/">{B(f'全部 {len(projects)} 个项目', f'View all {len(projects)} projects')} →</a></div>
     <div class="feature" id="feature">
       <div class="ftabs" role="tablist" data-label-zh="精选作品" aria-label="Featured projects">{''.join(feat_tab(i, p) for i, p in enumerate(featured))}</div>
       <div class="fstage" tabindex="0" data-label-zh="精选作品，滚轮播放，左右滑动或按方向键切换" aria-label="Featured projects — scroll, swipe or use arrow keys to switch">{''.join(feat_slide(i, p) for i, p in enumerate(featured))}
@@ -96,9 +94,12 @@ def home_page(projects):
   </div>
 </section>
 
+{highlights(snapshot)}
+{journal(articles)}
+
 <section class="explore" id="explore">
   <div class="wrap">
-    <div class="sec-head"><h2>{B('去别处<em>看看</em>', 'Elsewhere')}</h2><span class="rule"></span><span class="kicker-s">04 {B('个入口', 'links')}</span></div>
+    <details><summary>{B('更多入口', 'Elsewhere')}</summary>
     <div class="dests">
       <a class="dest" href="about/" style="--accent:#f2b880">
         <span class="dest-top"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="num">01 / {B('关于', 'About')}</span><span class="arr">↗</span></span>
@@ -112,12 +113,12 @@ def home_page(projects):
       <a class="dest" href="{GH}" style="--accent:#c9b2ff">
         <span class="dest-top"><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></span><span class="num">04 / GitHub</span><span class="arr">↗</span></span>
         <h3>{B('源代码', 'Source code')}</h3><p>{B('公开项目的代码都在这里。', 'Where the code for public projects lives.')}</p></a>
-    </div>
+    </div></details>
   </div>
 </section>"""
     return Page(
         "index.html", "Rose · 个人主页", "Rose · Personal site", home,
-        "Rose 的网页乐器、小游戏、老项目翻新、论文复现与 AI 工具。最近在研究编程助手如何回应反复催促。",
-        "Web instruments, games, revived software, paper reproductions and research on coding agents under pressure.",
+        "东南大学计算机专业学生 Rose 的网页乐器、游戏、开源协作与大学手记。",
+        "Web instruments, games, open-source contributions and notes from Southeast University.",
         body_cls="is-home",
     )

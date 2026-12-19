@@ -153,9 +153,9 @@ function initStarfield() {
       var bs = bright[bi], bx = bs.x - px * 20 * bs.z, by = bs.y - py * 15 * bs.z;
       var tw2 = reduce ? 0.8 : 0.6 + 0.4 * Math.sin(tt / 1300 + bs.ph);
       var gl = ctx.createRadialGradient(bx, by, 0, bx, by, bs.r * 6);
-      gl.addColorStop(0, rgb(base, 0.25 * tw2 * A)); gl.addColorStop(1, rgb(base, 0)); ctx.fillStyle = gl;
+      gl.addColorStop(0, rgb(base, 0.12 * tw2 * A)); gl.addColorStop(1, rgb(base, 0)); ctx.fillStyle = gl;
       ctx.beginPath(); ctx.arc(bx, by, bs.r * 6, 0, 6.283); ctx.fill();
-      ctx.fillStyle = rgb(base, (0.55 + 0.4 * tw2) * (light ? 0.7 : 1)); spark(bx, by, bs.r * (3 + tw2));
+      ctx.fillStyle = rgb(base, (0.16 + 0.23 * tw2) * (light ? 0.7 : 1)); spark(bx, by, bs.r * (2.3 + tw2));
     }
     // 流星
     if (!reduce && t > nextMeteor) {
