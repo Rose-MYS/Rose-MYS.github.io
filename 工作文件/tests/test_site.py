@@ -43,6 +43,8 @@ class SiteTests(unittest.TestCase):
 
     def test_public_urls_and_metadata(self):
         self.assertTrue((ROOT / "assets/rose-card.png").is_file())
+        covers = {f'writing/{a["slug"]}/index.html': a['cover']
+                  for a in load_articles() if a.get("cover")}
         sitemap = ElementTree.fromstring(self.files["sitemap.xml"])
         urls = [loc.text for loc in sitemap.findall("{*}url/{*}loc")]
         self.assertEqual(len(urls), len(set(urls)))
@@ -52,7 +54,9 @@ class SiteTests(unittest.TestCase):
                 self.assertIn(url, urls)
                 self.assertIn(f'<link rel="canonical" href="{url}">', page)
                 self.assertIn(f'<meta property="og:url" content="{url}">', page)
-                self.assertIn('property="og:image" content="https://rose-mys.github.io/assets/rose-card.png"', page)
+                image = covers.get(path, "assets/rose-card.png")
+                self.assertIn(f'property="og:image" content="https://rose-mys.github.io/{image}"', page)
+                self.assertIn(f'property="og:image:height" content="{675 if path in covers else 630}"', page)
         self.assertIn("https://rose-mys.github.io/projects/shapesound/play/", urls)
         self.assertNotIn("projects/shapesound/play/index.html", self.files)
 
@@ -72,6 +76,17 @@ class SiteTests(unittest.TestCase):
         listing = files["writing/index.html"]
         self.assertLess(listing.index('href="new-article/"'), listing.index('href="modules-and-big-picture/"'))
         self.assertIn("writing/new-article/index.html", files)
+
+    def test_writing_covers_are_unique_and_only_loaded_in_the_list(self):
+        articles = load_articles()
+        covers = [a["cover"] for a in articles]
+        self.assertEqual(len(set(covers)), len(articles))
+        self.assertNotIn('class="post-cover"', self.pages["index.html"])
+        for article in articles:
+            path = article["cover"]
+            self.assertTrue((ROOT / path).read_bytes().startswith(b"\xff\xd8\xff"))
+            self.assertEqual(self.pages["writing/index.html"].count(f'src="../{path}"'), 1)
+            self.assertNotIn('class="post-cover"', self.pages[f'writing/{article["slug"]}/index.html'])
 
     def test_duplicate_slugs_fail_before_writing(self):
         projects = load_projects()

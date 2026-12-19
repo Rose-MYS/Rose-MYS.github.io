@@ -47,6 +47,7 @@ python -m http.server 8000 --bind 127.0.0.1
 ```html
 +++
 date = "2026-12-12"
+cover = "my-article.jpg"
 title = ["我的文章", "My article"]
 summary = ["文章摘要", "A short summary"]
 category = ["笔记", "Notes"]
@@ -56,6 +57,8 @@ category = ["笔记", "Notes"]
 ```
 
 可选字段 `heading`、`subtitle`、`browser_title` 分别覆盖正文标题、副标题、标签页标题，均为中英两项。`description` 为中文页面描述。
+
+将每篇文章自己的 1200 × 675 JPEG 封面保存到 [assets/writing/](assets/writing/)，在 `cover` 中填写文件名。文件名使用小写英文字母、数字和短横线。文章目录与该篇的分享预览共用这张图。首页保留文字列表，文章正文不重复展示封面。发布程序只打包文章明确引用的封面。
 
 ## 交互与测试
 

@@ -119,6 +119,41 @@ class BrowserTests(unittest.TestCase):
         page.wait_for_url(target)
         page.locator(".dlayout .prose h2").first.wait_for(state="visible")
 
+    def test_writing_covers_open_the_corresponding_articles(self):
+        page = self.open_page(1440, False)
+        page.goto(BASE + "writing/")
+        rows = page.locator(".post-list li")
+        for i in range(rows.count()):
+            row = rows.nth(i)
+            cover = row.locator(".post-cover img")
+            cover.scroll_into_view_if_needed()
+            self.assertEqual(cover.evaluate("async img => {await img.decode(); return [img.naturalWidth, img.naturalHeight]}"),
+                             [1200, 675])
+            target = row.locator("h2 a").evaluate("link => link.href")
+            image = cover.evaluate("img => img.src")
+            rect = cover.bounding_box()
+            page.mouse.click(rect["x"] + rect["width"]/2, rect["y"] + rect["height"]/2)
+            page.wait_for_url(target)
+            meta = page.locator('meta[property="og:image"]').get_attribute("content")
+            self.assertEqual(meta, image.replace(BASE, "https://rose-mys.github.io/"))
+            page.goto(BASE + "writing/")
+
+    def test_writing_cover_layout(self):
+        page = self.open_page(375)
+        page.goto(BASE + "writing/")
+        for width in (320, 375, 680, 681, 820, 1024, 1440):
+            page.set_viewport_size({"width": width, "height": 900})
+            for lang in ("en", "zh"):
+                with self.subTest(width=width, lang=lang):
+                    self.assertEqual(page.locator("html").get_attribute("data-lang"), lang)
+                    self.assertTrue(page.evaluate("""() => Array.from(document.querySelectorAll(".post-list li"))
+                      .every(row => {
+                        const art = row.querySelector(".post-cover").getBoundingClientRect();
+                        const text = row.querySelector(".post-copy").getBoundingClientRect();
+                        return text.right <= innerWidth && (innerWidth <= 680 ? art.bottom < text.top : art.right < text.left);
+                      })"""))
+                    page.locator(".lang-btn").click()
+
     def test_mobile_navigation_fits_both_languages(self):
         page = self.open_page()
         for width in [320, 360, 375, 390, 414, 480, 481]:
