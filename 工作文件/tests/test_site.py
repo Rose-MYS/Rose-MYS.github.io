@@ -122,8 +122,20 @@ class SiteTests(unittest.TestCase):
         for a, b in sky["edges"]:
             self.assertTrue(0 <= a < b < len(sky["stars"]))
         for star in sky["stars"]:
-            self.assertTrue(star["href"].endswith("#timeline"))
+            if star["slug"] == "huanfeng/WindInput":
+                self.assertEqual(star["href"], "open-source/#windinput")
+            else:
+                self.assertTrue(star["href"].endswith("#timeline"))
             self.assertIn(star["slug"], {r["repo"] for r in rows})
+
+    def test_windinput_both_repos_share_one_star_and_case(self):
+        stars = map_data(load_snapshot())["stars"]
+        wind = [s for s in stars if s["slug"].startswith("huanfeng/") and s["slug"].split("/")[-1] in ("WindInput", "wind-setting")]
+        self.assertEqual(len(wind), 1)
+        self.assertEqual(wind[0]["star_zh"], "清风输入法")
+        case = self.pages["open-source/index.html"].split('id="windinput"', 1)[1].split("</article>", 1)[0]
+        for link in ("huanfeng/WindInput/pull/503", "huanfeng/wind-setting/pull/5", "../writing/windinput-review/"):
+            self.assertIn(link, case)
 
     def test_external_titles_are_plain_text(self):
         label = caption(dict(repo="example/demo", number=1, title='<img src=x onerror="test">'))

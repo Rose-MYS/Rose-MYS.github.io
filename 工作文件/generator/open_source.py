@@ -33,12 +33,18 @@ def caption(r):
     return B(*pair) if pair else escape(r["title"])
 
 
+def project_records(snapshot, repo):
+    story = next((s for s in STORIES if s["repo"] == repo), {})
+    repos = (repo, *story.get("related", ()))
+    return [r for r in snapshot["records"] if r["repo"] in repos]
+
+
 def map_data(snapshot):
     stars, edges, groups = [], [], []
     for names, (gx, gy), color, nodes in CLUSTERS:
         start = len(stars)
         for repo, label, x, y in nodes:
-            records = [r for r in snapshot["records"] if r["repo"] == repo]
+            records = project_records(snapshot, repo)
             if not records:
                 continue
             count = merged(records)
@@ -46,11 +52,14 @@ def map_data(snapshot):
             if n > start:
                 edges.append([n-1, n])
             recent = max((r["date"] for r in records if r["state"] == "merged"), default=None)
+            case = next((s for s in STORIES if s["repo"] == repo and s.get("related")), None)
+            zh, en = case["name"] if case else (label, label)
+            target = "#" + case["slug"] if case else archive_href(repo)
             stars.append(dict(
-                slug=repo, star_zh=label, star_en=label, zh=repo, en=repo,
+                slug=repo, star_zh=zh, star_en=en, zh=zh if case else repo, en=en if case else repo,
                 czh=f"{count} 个合并 PR" if count else f"{len(records)} 条记录",
                 cen=f"{count} merged" if count else f"{len(records)} records",
-                href="open-source/" + archive_href(repo), color=color, x=x, y=y,
+                href="open-source/" + target, color=color, x=x, y=y,
                 mag=2.9 - .22 * min(count, 6), recent=recent))
         if len(stars) > start:
             groups.append(dict(zh=names[0], en=names[1], x=gx, y=gy))
@@ -92,7 +101,7 @@ def section_head(title, href, label):
 def highlights(snapshot):
     rows = []
     for s in STORIES:
-        count = merged(r for r in snapshot["records"] if r["repo"] == s["repo"])
+        count = merged(project_records(snapshot, s["repo"]))
         if count:
             rows.append(f"""<a class="highlight" style="--accent:{s['accent']}" href="open-source/#{s['slug']}">
   <span class="signal" aria-hidden="true">✦</span><span><strong>{B(*s['name'])}</strong>
@@ -111,8 +120,12 @@ def journal(articles):
     {section_head(("最近<em>写的</em>", "Recent <em>writing</em>"), "writing/", ("所有文章","All writing"))}
     {entries}</section>"""
 
-# Three small diagrams show the branch, toolbar and collection interval from the stories.
+# Illustrations for the selected contributions.
 DIAGRAMS = {
+    "windinput": """<rect x="6" y="13" width="158" height="54" rx="9"/>
+        <rect x="16" y="22" width="36" height="36" rx="6" fill="currentColor" fill-opacity=".13"/>
+        <path d="M24 40h20m17 0h15m-5-5 5 5-5 5"/><circle cx="102" cy="40" r="14"/>
+        <path d="M98 37l5-4v14m-5 0h10m22-16q-8 9 0 18m17-18q8 9 0 18m-12-12 4-4v14m-4 0h8"/>""",
     "dolphinscheduler": """<path d="M12 40H43C74 40 70 13 101 13H153M43 40C74 40 70 67 101 67H153"/>
         <circle cx="14" cy="40" r="5"/><circle cx="48" cy="40" r="5"/><circle cx="152" cy="13" r="10"/>
         <path d="m147 13 4 4 6-8M146 61l12 12m-12 0 12-12"/>""",
@@ -127,22 +140,24 @@ DIAGRAMS = {
 
 
 def story(s, records):
-    items = {r["number"]: r for r in records if r["repo"] == s["repo"]}
+    items = {(r["repo"], r["number"]): r for r in records if r["kind"] == "pr"}
     links = []
-    for pr, issue in s["links"]:
-        if pr not in items:
+    for repo, pr, issue in s["links"]:
+        if (repo, pr) not in items:
             continue
-        r = items[pr]
-        links.append(f"""<li><a href="{github_href(r)}">#{pr} · {caption(r)} ↗</a>
-            <a href="https://github.com/{s['repo']}/issues/{issue}">Issue #{issue} ↗</a></li>""")
+        r = items[repo, pr]
+        ref = f'<a href="https://github.com/{repo}/issues/{issue}">Issue #{issue} ↗</a>' if issue else ""
+        links.append(f'<li><a href="{github_href(r)}">#{pr} · {caption(r)} ↗</a>{ref}</li>')
     if not links:
         return ""
+    article = (f'<a class="related" href="../writing/{s["article"]}/">{B("阅读评审手记", "Read the review notes")} →</a>'
+               if s.get("article") else "")
     return f"""<article class="case" id="{s['slug']}" style="--accent:{s['accent']}">
   <div class="case-name"><a href="{archive_href(s['repo'])}">{B(*s['name'])} →</a>
   <svg viewBox="0 0 170 80" fill="var(--ink)" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{DIAGRAMS[s['slug']]}</svg></div>
   <div><h3>{B(*s['title'])}</h3><p>{B(*s['problem'])}</p>
   <details><summary>{B("我怎么改的", "How I worked on it")}</summary>
-  <p>{B(*s['detail'])}</p><ul>{''.join(links)}</ul></details></div>
+  <p>{B(*s['detail'])}</p><ul>{''.join(links)}</ul></details>{article}</div>
 </article>"""
 
 

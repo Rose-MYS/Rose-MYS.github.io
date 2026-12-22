@@ -3,6 +3,8 @@
 DS = "apache/dolphinscheduler"
 HB = "apache/hertzbeat"
 IME = "metasequoiaime/msime-windows"
+WIND = "huanfeng/WindInput"
+SETTING = "huanfeng/wind-setting"
 VIBE = "LiuMengxuan04/vibe-resume"
 TEAM = {"RuikAn-n/seu_race1"}
 
@@ -22,6 +24,7 @@ CLUSTERS = [
     (("桌面与工具", "DESKTOP & TOOLS"), (.07, .91), "#f2b880", [
         (IME, "MSIME", .105, .61),
         ("Lee-xeo/Claude-Cage", "Claude Cage", .265, .50),
+        (WIND, "WindInput", .46, .56),
         ("wrhllll/WebQuestionAssistant", "WQA", .36, .73),
         (VIBE, "Vibe Resume", .17, .775),
     ]),
@@ -32,6 +35,14 @@ CLUSTERS = [
 ]
 
 STORIES = [
+    dict(repo=WIND, related=(SETTING,), name=("清风输入法", "WindInput"), slug="windinput", accent="#f2b880",
+         title=("给「一」加个 ①，为什么会影响别的词表？", "Why would adding ① to 一 affect other dictionaries?"),
+         short=("给清风做了一个候选符号编辑器。", "Built an editor for custom symbol suggestions."),
+         problem=("我在词条旁加了「允许单字」。作者提醒我，这一按会把所有词表的最少字数一起改掉。",
+                  "I put an “Allow single characters” button next to one entry. The maintainer pointed out that it changed the minimum length for every dictionary."),
+         detail=("现在编辑器会解释为什么看不到符号，带用户去全局设置，回来还能接着编辑。我也补上了单独的删除操作，避免把清空符号误当成删除词条。",
+                 "The editor now explains why a symbol is missing and links to the global setting without losing the draft. I also made deletion explicit so clearing a field can’t accidentally erase an entry."),
+         article="windinput-review", links=[(WIND, 503, 400), (SETTING, 5, None)]),
     dict(repo=DS, name=("Apache DolphinScheduler",)*2, slug="dolphinscheduler", accent="#9fd3e8",
          title=("任务成功了，为什么走错了分支？", "The job succeeded. Why did it take the wrong branch?"),
          short=("修复工作流遇到引号时选错分支的问题。", "Fixed a workflow that took the wrong branch on a quote."),
@@ -39,7 +50,7 @@ STORIES = [
                   "With <code>ACME &quot;Books&quot;</code> as the publisher, a matching condition sent the job down the default branch. The workflow still reported success."),
          detail=("我和 Codex 一起复现了这个问题，改用项目已有的 JSON 序列化工具处理字符串。评审时，维护者问起反斜杠和换行符。我把 Windows 路径、换行和混合引号补进测试，在本地跑通 18 个用例，还在中英文升级说明里写清了哪些手动转义需要调整。",
                  "With Codex, I reproduced the bug and used the existing JSON serializer for string values. Reviewers asked about backslashes and newlines. I added cases for Windows paths, line breaks and mixed escapes. All 18 tests passed locally, and I documented the change in both upgrade guides."),
-         links=[(18910, 18909), (18897, 18894), (18912, 18911)]),
+         links=[(DS, 18910, 18909), (DS, 18897, 18894), (DS, 18912, 18911)]),
     dict(repo=IME, name=("水杉输入法", "Metasequoia IME"), slug="msime", accent="#f2b880",
          title=("下次打开，工具栏还在原来的地方", "A toolbar that remembers where you left it"),
          short=("让悬浮工具栏记住上次拖到的位置。", "Made the floating toolbar remember its position."),
@@ -47,7 +58,7 @@ STORIES = [
                   "I could drag the toolbar to the top left, only to see it back at the bottom right after a restart. Saving the coordinates would help, until the screen size changed."),
          detail=("我在拖动结束时保存一次坐标，重启时用已有的边界检查把工具栏拉回可见区域。在 Windows 11 上，我试过重启和超出屏幕的坐标。手头只有一块屏幕，多显示器还没实测。",
                  "I save the position once when a drag ends and reuse the screen bounds check on startup. I tested restarts and off-screen positions on Windows 11. I had one monitor, so multi-display behaviour is still unverified."),
-         links=[(1711, 1418)]),
+         links=[(IME, 1711, 1418)]),
     dict(repo=HB, name=("Apache HertzBeat",)*2, slug="hertzbeat", accent="#93d5ba",
          title=("采集间隔最短是 30 秒，还是 10 秒？", "How short can a monitoring interval be?"),
          short=("核对前后端限制，修正中英文监控文档。", "Checked both ends of the app and corrected the monitoring guides."),
@@ -55,10 +66,12 @@ STORIES = [
                   "The help pages said 30 seconds. The editor accepted 10. Which one was right?"),
          detail=("我核对了前端校验和后端服务。对固定间隔的非推送监控，两边都允许 10 秒。我只改了相关句子，中文和英文各 112 页。",
                  "I checked the editor and the backend. Both allowed 10 seconds for non-push monitors on a fixed interval. I corrected the relevant lines in 112 English and 112 Chinese pages."),
-         links=[(4657, 4631)]),
+         links=[(HB, 4657, 4631)]),
 ]
 
 CAPTIONS = {
+    WIND: {503: ("核心 · 保存和重载用户符号表", "Core · Save and reload symbol tables")},
+    SETTING: {5: ("设置 · 编辑候选符号", "Settings · Edit symbol suggestions")},
     DS: {
         18912: ("恢复子工作流后，找到正确的父任务", "Resolve the parent after sub-workflow recovery"),
         18911: ("子工作流恢复后查不到父任务", "Parent lookup fails after recovery"),
