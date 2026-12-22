@@ -1,6 +1,22 @@
 {
-  "updated": "2026-12-20",
+  "updated": "2026-12-22",
   "records": [
+    {
+      "repo": "huanfeng/wind-setting",
+      "number": 5,
+      "kind": "pr",
+      "state": "merged",
+      "date": "2026-12-22",
+      "title": "feat(dict): 在词库管理中编辑用户候选符号表"
+    },
+    {
+      "repo": "huanfeng/WindInput",
+      "number": 503,
+      "kind": "pr",
+      "state": "merged",
+      "date": "2026-12-22",
+      "title": "feat(emoji): 支持编辑和热重载用户 OpenCC 对照表"
+    },
     {
       "repo": "apache/dolphinscheduler",
       "number": 18912,
@@ -394,11 +410,8 @@
     "stable-fluids-web": 0
   },
   "calendar": {
-    "start": "2025-12-20",
+    "start": "2025-12-23",
     "days": [
-      0,
-      0,
-      0,
       0,
       0,
       0,
@@ -759,6 +772,9 @@
       4,
       2,
       0,
+      2,
+      4,
+      9,
       2,
       0
     ]

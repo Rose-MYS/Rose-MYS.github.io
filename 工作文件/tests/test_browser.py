@@ -397,9 +397,32 @@ class BrowserTests(unittest.TestCase):
         page.touchscreen.tap(*xy)
         page.wait_for_url(BASE + "projects/shapesound/")
 
+    def test_windinput_star_to_review_notes(self):
+        for width, touch, lang in [(390, True, "zh"), (1366, False, "en")]:
+            with self.subTest(width=width):
+                page = self.open_page(width, touch, init=f"localStorage.setItem('lang', '{lang}')")
+                page.locator('[data-map="community"]').click()
+                sky = page.locator("#sky canvas")
+                sky.scroll_into_view_if_needed()
+                box = sky.bounding_box()
+                star = page.evaluate("""JSON.parse(document.getElementById('stars-data')
+                    .textContent).community.stars.find(s => s.slug === 'huanfeng/WindInput')""")
+                xy = (box["x"] + star["x"] * box["width"], box["y"] + star["y"] * box["height"])
+                if touch:
+                    page.touchscreen.tap(*xy)
+                    page.touchscreen.tap(*xy)
+                else:
+                    page.mouse.dblclick(*xy)
+                page.wait_for_url(BASE + "open-source/#windinput")
+                self.assertTrue(page.locator("#windinput details[open]").is_visible())
+                page.locator("#windinput .related").click()
+                page.wait_for_url(BASE + "writing/windinput-review/")
+                self.assertTrue(page.locator(f"h1 .{lang}").is_visible())
+                self.assertTrue(page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
     def test_open_source_calendar_and_details(self):
         page = self.open_page(1366, False)
-        page.locator(".highlight").first.click()
+        page.locator('.highlight[href="open-source/#dolphinscheduler"]').click()
         page.wait_for_url(BASE + "open-source/#dolphinscheduler")
         self.assertTrue(page.locator("#dolphinscheduler details[open]").is_visible())
         self.assertEqual(page.locator(".day").count(), 365)
